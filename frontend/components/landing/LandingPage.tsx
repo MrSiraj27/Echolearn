@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
 import { motion, MotionConfig } from "framer-motion";
 import {
@@ -24,6 +24,7 @@ import {
 import { useAuth } from "@/lib/auth-context";
 import { StudyIllustration } from "./StudyIllustration";
 import { HeroDemo } from "./HeroDemo";
+import { TourModal, TourPlayer } from "./TourVideo";
 import { fadeUp, Reveal, stagger, Stagger, StaggerItem } from "./motion";
 
 const NAV = [
@@ -316,6 +317,8 @@ function Testimonials() {
 export function LandingPage() {
   const { isAuthenticated } = useAuth();
   const start = isAuthenticated ? "/dashboard" : "/signup";
+  const [tourOpen, setTourOpen] = useState(false);
+  const closeTour = useCallback(() => setTourOpen(false), []);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -381,12 +384,17 @@ export function LandingPage() {
               <PrimaryButton href={start}>
                 {isAuthenticated ? "Go to Dashboard" : "Start Learning Free"} <ArrowRight className="h-4 w-4" />
               </PrimaryButton>
-              <a href="#how-it-works" className="group inline-flex items-center gap-3 text-[15px] font-medium">
+              <button
+                type="button"
+                onClick={() => setTourOpen(true)}
+                aria-haspopup="dialog"
+                className="group inline-flex items-center gap-3 text-[15px] font-medium"
+              >
                 <span className="grid h-11 w-11 place-items-center rounded-full border border-neutral-950 transition group-hover:bg-neutral-950 group-hover:text-neutral-50 dark:border-neutral-50 dark:group-hover:bg-neutral-50 dark:group-hover:text-neutral-950">
                   <Play className="ml-0.5 h-4 w-4 fill-current" />
                 </span>
                 See How It Works
-              </a>
+              </button>
             </motion.div>
             <motion.div variants={fadeUp} className="mt-9 flex items-center gap-3">
               <div className="flex -space-x-2.5">
@@ -509,6 +517,20 @@ export function LandingPage() {
           </Stagger>
         </section>
 
+        {/* ---------------------------------------------------------- tour video */}
+        <section id="tour" className="mx-auto max-w-5xl scroll-mt-24 px-4 pb-6 pt-10 sm:px-6">
+          <Reveal className="text-center">
+            <Pill>See It In Action</Pill>
+            <h2 className="mt-4 font-serif text-[34px] font-semibold tracking-tight sm:text-[40px]">Every Feature in 52 Seconds</h2>
+            <p className="mx-auto mt-3 max-w-[560px] text-[16px] leading-relaxed text-neutral-700 dark:text-neutral-300">
+              Upload a book, ask with page citations, explain in Urdu, read, get tutored, quiz yourself and track your progress.
+            </p>
+          </Reveal>
+          <Reveal delay={0.15} className="mt-8">
+            <TourPlayer />
+          </Reveal>
+        </section>
+
         <Testimonials />
 
         {/* ---------------------------------------------------------------- FAQ */}
@@ -619,6 +641,7 @@ export function LandingPage() {
         </footer>
       </div>
     </div>
+    <TourModal open={tourOpen} onClose={closeTour} />
     </MotionConfig>
   );
 }
