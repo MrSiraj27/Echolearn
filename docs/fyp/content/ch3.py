@@ -20,8 +20,8 @@ BLOCKS = [
     ("p", "A general chatbot answers from its training data. For a question about a student's own lecture notes "
           "that is the wrong source: the notes may use a lecturer's own terminology, a different numbering or "
           "recent material the model never saw. Document-chat tools address this by retrieving passages first. "
-          "What we found missing in practice was handling of references. Students ask for \"hadith 240\", "
-          "\"question 7\" or \"page 12\", and a system that searches only by meaning treats the number as a "
+          "What we found missing in practice was handling of references. Students ask for \"exercise 12\", "
+          "\"question 7\" or \"page 40\", and a system that searches only by meaning treats the number as a "
           "nearly meaningless token. Chapter 6 measures this problem on a real collection."),
     ("h3", "3.2.2 The practice gap"),
     ("p", "Finding an answer is not the same as learning it. Flashcard tools handle repetition well, but the "
@@ -71,9 +71,9 @@ BLOCKS = [
     ("h3", "3.4.2 Prompting for grounded answers"),
     ("p", "The system prompt tells the model to use only the supplied excerpts, to say so when the answer is not "
           "there, to match the depth of the answer to the question, to cite pages, and to reply in the language "
-          "of the question. We also found that short, explicit rules about numbered items were needed: books such "
-          "as hadith collections print several numbers on one entry (for example \"[386] 240 - (153)\"), and "
-          "without a rule the model confused them. The prompt is reproduced in Appendix B."),
+          "of the question. We also found that short, explicit rules about numbered items were needed: a textbook "
+          "prints section, equation, example and page numbers close together, and an item can start at the "
+          "end of one excerpt and continue in the next, so without a rule the model mixed them up. The prompt is reproduced in Appendix B."),
 
     ("h2", "3.5 Learning science behind the study tools"),
     ("p", "Three findings from cognitive psychology shaped the study features. The first is the testing effect: "

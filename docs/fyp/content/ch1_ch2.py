@@ -81,8 +81,8 @@ BLOCKS = [
           "flashcard and planning work that students usually skip is generated from the same files in a few "
           "seconds. The third is cost. The system runs on free-tier hosting and on open-weight models served by "
           "Groq, so the same design can be offered to students who cannot pay for commercial study tools."),
-    ("p", "The retrieval design is not tied to one subject. It was built while working with a multi-volume "
-          "religious text and evaluated on a 417-page mathematics textbook, and "
+    ("p", "The retrieval design is not tied to one subject. It was developed and evaluated on a 417-page "
+          "mathematics textbook, and "
           "the same approach (meaning-based search combined with keyword and reference lookup) applies to law "
           "reports, lecture notes or technical manuals, where users also ask for \"section 12\" or \"page 40\" and "
           "expect that exact place."),

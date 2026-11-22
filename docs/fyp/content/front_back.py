@@ -3,7 +3,7 @@ import importlib.util
 import os
 
 TITLE = "EchoLearn: A Document-Grounded AI Study Assistant"
-GROUP_ID = "BSCS-F25-[___]"
+GROUP_ID = "Group ID: BSCS-F25-________"
 SUPERVISOR = "Mahreen Tariq"
 MEMBERS = [
     ("03-134231-058", "Siraj Sadiq"),
@@ -11,7 +11,7 @@ MEMBERS = [
     ("03-134231-045", "Jarrar Hussain"),
 ]
 COVER_DATE = "November 2026"
-CERT_DATE = "[Date]"
+CERT_DATE = "Date: November 2026"
 
 DEDICATION = ("To our families, who put up with our schedules and our laptops at the dinner table. And to every "
               "student who has lost an hour looking for a single page.")

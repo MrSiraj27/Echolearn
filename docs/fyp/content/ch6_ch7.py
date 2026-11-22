@@ -35,12 +35,12 @@ T_CH = [
     ("CH05", "Clean text with (cid:9) placeholders and a footer URL", "Placeholders and URL line removed"),
 ]
 T_RET = [
-    ("RET01", "Normalise \"tell me about 240 hadees\"", "Becomes \"tell me about 240 hadith\""),
-    ("RET02", "Extract reference numbers from three questions", "240 and 1663 found; \"top 5 reasons\" has none"),
+    ("RET01", "Normalise an ordinary textbook question", "Left unchanged; only known spelling variants are rewritten"),
+    ("RET02", "Extract reference numbers from three questions", "12 and 7 found; \"top 5 reasons\" has none"),
     ("RET03", "Extract page numbers", "\"explain page 168\" gives 168; \"summarise this\" gives none"),
     ("RET04", "Tokenise a noisy question", "Stop words and glyph placeholders removed"),
-    ("RET05", "BM25 over three small chunks, query \"hadith 240\"", "Chunk holding [240] ranks first"),
-    ("RET06", "Find markers for 240 in two numbering systems", "[240] is primary; \"240 - (153)\" secondary"),
+    ("RET05", "BM25 over three small chunks, query \"exercise 12\"", "Chunk holding [12] ranks first"),
+    ("RET06", "Find markers for 12 in two numbering forms", "[12] is primary; \"12 - (3)\" secondary"),
     ("RET07", "Continuation of a chunk that ends a page", "First chunk of the next page is returned"),
     ("ST01", "Detect a greeting", "A reply is returned without retrieval"),
     ("ST02", "Detect a real study question", "Not treated as small talk"),
@@ -197,7 +197,7 @@ BLOCKS = [
           "index matches the rare words of the phrase directly. The same mechanism doubled the hit rate for "
           "numbered labels, from 6 to 13 of 60, but most labels were still missed. A label such as \"Example "
           "4.5\" is extracted as \"Example4.5\", which the keyword index stores as a different token, and the "
-          "reference lookup was written for bracketed markers such as [240] rather than for labels. This is "
+          "reference lookup was written for bracketed markers such as [12] rather than for labels. This is "
           "the clearest weakness found by the evaluation and is listed as future work."),
     ("p", "The cost is negligible. Hybrid retrieval added at most 1 ms per query once warm. The first query on "
           "a document builds its keyword index; for the 1,226 chunks of this book the whole first call, "

@@ -78,9 +78,9 @@ BLOCKS = [
           "25,000 chunks, in which case the system falls back to vector search only. The three result lists "
           "are merged as follows (excerpt)."),
     ("code", FUSION),
-    ("p", "The reference lookup is deliberately simple. If the question contains a reference word (hadith, "
-          "number, chapter, section, question and similar) and a number, the number is searched for in "
-          "bracketed form, for example \"[240]\". Matches in other numbering systems, such as \"240 - (153)\", "
+    ("p", "The reference lookup is deliberately simple. If the question contains a reference word (number, "
+          "chapter, section, exercise, question and similar) and a number, the number is searched for in "
+          "bracketed form, for example \"[12]\". Matches in other forms, such as \"12 - (3)\", "
           "are added after the main match so that the model can mention them. For the matching chunk, the "
           "chunks that follow it on the same page and the first chunks of the next page are added, and each "
           "chunk is labelled in the prompt (\"exact match\", \"continues the exact match\") so that the model "
@@ -202,15 +202,16 @@ BLOCKS = [
           "280 MB. OCR had a similar problem: loading the OCR engine for every PDF was enough to run out of "
           "memory, which is why it is now used only when most pages have no text."),
     ("h3", "5.4.2 Numbers are invisible to embeddings"),
-    ("p", "The most instructive problem came late. With seven volumes of Sahih Muslim uploaded, asking \"tell "
-          "me about 240 hadees\" returned \"I couldn't find this in the document\", although the text of "
-          "hadith 240 was in the index. The cause was in retrieval: an embedding model captures what a text is "
-          "about, and the number 240 carries almost no meaning, so the closest chunks were passages about the "
-          "author's biography. There were two further complications. The collection prints several numbers per "
-          "entry (\"[386] 240 - (153)\"), and an entry can run across a page break, so even a correct hit "
-          "returned half a hadith. The fix is the hybrid retrieval described in Section 5.2.4; Chapter 6 "
-          "measures the same method on a textbook, where it raised the retrieval of exact passages from 23 "
-          "to 60 of 60."),
+    ("p", "The most instructive problem came late, when we tested the system on the 417-page textbook "
+          "Mathematics for Machine Learning. Questions written in ordinary language worked, but a question that "
+          "quoted the book's exact wording, or asked for a numbered item such as \"Example 4.7\", often got "
+          "\"I couldn't find this in the document\", although the passage was in the index. The cause was in "
+          "retrieval: an embedding model captures what a text is about, and many passages of a textbook share "
+          "a topic, while a number such as 4.7 carries almost no meaning. Dense search alone found the quoted "
+          "passage for only 23 of 60 such questions and the numbered item for only 6 of 60. A further "
+          "complication was that an item can run across a page break, so even a correct hit returned half of "
+          "it. The fix is the hybrid retrieval described in Section 5.2.4; Chapter 6 measures it on the same "
+          "book, where it raised the retrieval of exact passages from 23 to 60 of 60."),
     ("h3", "5.4.3 Rate limits and empty replies"),
     ("p", "The answer model on the plan we used allows 8,000 tokens per minute. A first version of the "
           "hybrid retrieval raised the amount of context and hit that limit within two questions, at which "

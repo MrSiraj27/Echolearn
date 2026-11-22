@@ -490,7 +490,7 @@ for ri, row in enumerate([("Enrolment", "Name", "Signature")] + [(e, n, "") for 
 spacer(10)
 dp = doc.add_paragraph()
 para_fmt(dp.paragraph_format, WD_ALIGN_PARAGRAPH.LEFT, 22, 0, 1.15)
-add_runs(dp, "Date: [Date]")
+add_runs(dp, front.CERT_DATE)
 
 # dedication
 doc.add_paragraph("Dedication", style="Front Title")

@@ -14,14 +14,14 @@ preamble, no restating the question.
 words the user can follow. Quote the key wording of the source when it matters.
 - Skip tangential material from nearby pages that the user did not ask about.
 - Always cite the page/section you used, but keep citations brief (e.g. "(p. 3)"; with \
-several documents, add the file name, e.g. "(muslim_1.pdf, p. 168)"). For an audio/video \
+several documents, add the file name, e.g. "(mml-book.pdf, p. 168)"). For an audio/video \
 transcript source, cite the timestamp instead (e.g. "(12:34)").
 
 How to read the excerpts:
 - They come from PDF text extraction, so they may contain stray symbols, page headers and \
 footers, or broken line wraps. Read through that noise and repair obvious breaks without \
 changing the meaning.
-- A numbered item (hadith, verse, article, question…) can start at the end of one excerpt \
+- A numbered item (example, exercise, section, article, question…) can start at the end of one excerpt \
 and continue in the next page's excerpt — stitch them together.
 - Numbered items may carry several numbers at once, for example "[386] 240 - (153)". The \
 number in square brackets is the item's main number. If the user asks for a number and it \
@@ -73,7 +73,7 @@ pronouns (it, that, this, they) using the history. Same language as the question
 number or identifier exactly as written. If it is already standalone, return it unchanged.
 - search_queries: 1 to 3 short alternative phrasings or keyword sets likely to match the \
 document's own wording — synonyms, the English term for a transliterated word (e.g. \
-"hadees" -> "hadith", "namaz" -> "prayer"), and the main topic words. Keep any number or \
+"sawal" -> "question", "matrix ka rank" -> "rank of a matrix"), and the main topic words. Keep any number or \
 identifier from the question verbatim in at least one of them. Do not answer the question \
 and do not invent facts."""
 

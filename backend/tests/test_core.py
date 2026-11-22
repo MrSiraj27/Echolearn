@@ -238,12 +238,13 @@ class ChunkingTests(unittest.TestCase):
 
 # --------------------------------------------------------------------------- retrieval helpers
 class RetrievalTests(unittest.TestCase):
-    def test_RET01_spelling_variants_are_normalised(self):
-        self.assertEqual(normalize_query("tell me about 240 hadees"), "tell me about 240 hadith")
+    def test_RET01_ordinary_question_is_left_unchanged(self):
+        q = "explain exercise 12 on eigenvectors"
+        self.assertEqual(normalize_query(q), q)
 
     def test_RET02_reference_number_needs_a_reference_word(self):
-        self.assertEqual(extract_reference_numbers("tell me about 240 hadees"), ["240"])
-        self.assertEqual(extract_reference_numbers("what is hadith no. 1663?"), ["1663"])
+        self.assertEqual(extract_reference_numbers("solve exercise 12"), ["12"])
+        self.assertEqual(extract_reference_numbers("what is question no. 7?"), ["7"])
         self.assertEqual(extract_reference_numbers("top 5 reasons to study"), [])
 
     def test_RET03_page_numbers_extracted(self):
@@ -251,27 +252,27 @@ class RetrievalTests(unittest.TestCase):
         self.assertEqual(extract_page_numbers("summarise this"), [])
 
     def test_RET04_tokeniser_drops_stopwords_and_noise(self):
-        self.assertEqual(tokenize("What is the (cid:9) ruling on Wudu?"), ["ruling", "wudu"])
+        self.assertEqual(tokenize("What is the (cid:9) rank of a Matrix?"), ["rank", "matrix"])
 
     def test_RET05_bm25_ranks_exact_number_first(self):
-        chunks = [_chunk("A general passage about prayer and fasting in Ramadan.", 1),
-                  _chunk("[240] 131 - (78) It was narrated that Zirr said: Ali said", 2),
-                  _chunk("Another passage about charity and the poor.", 3)]
+        chunks = [_chunk("A general passage about vectors and linear maps.", 1),
+                  _chunk("[12] Exercise: show that the determinant of A is the product of its eigenvalues", 2),
+                  _chunk("Another passage about probability and distributions.", 3)]
         idx = _Index(chunks)
-        ranked = idx.bm25(tokenize("hadith 240"), limit=3)
+        ranked = idx.bm25(tokenize("exercise 12"), limit=3)
         self.assertEqual(ranked[0][0], 1)
 
     def test_RET06_bracketed_marker_is_primary_other_numbering_is_secondary(self):
-        chunks = [_chunk("[240] 131 - (78) first item", 168),
-                  _chunk("[386] 240 - (153) a different numbering of the same count", 244),
+        chunks = [_chunk("[12] 4 - (2) first item", 168),
+                  _chunk("[30] 12 - (3) a different numbering of the same item", 244),
                   _chunk("nothing relevant", 9)]
-        primary, secondary = _find_references(_Index(chunks), ["240"])
+        primary, secondary = _find_references(_Index(chunks), ["12"])
         self.assertEqual(primary, [0])
         self.assertEqual(secondary, [1])
 
     def test_RET07_continuation_follows_into_next_page(self):
-        chunks = [_chunk("[240] 131 - (78) Ali said: By the One Who split the seed and", 168),
-                  _chunk("created the soul, the unlettered Prophet affirmed to me", 169),
+        chunks = [_chunk("[12] Exercise: show that for a square matrix A the eigenvalues", 168),
+                  _chunk("satisfy det(A - lambda I) = 0 and find them for the example", 169),
                   _chunk("unrelated page", 170)]
         idx = _Index(chunks)
         self.assertEqual(_continuation(idx, 0), [1])
