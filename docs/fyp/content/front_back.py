@@ -13,35 +13,36 @@ MEMBERS = [
 COVER_DATE = "November 2026"
 CERT_DATE = "Date: November 2026"
 
-DEDICATION = ("To our families, who put up with our schedules and our laptops at the dinner table. And to every "
-              "student who has lost an hour looking for a single page.")
+DEDICATION = ("Dedicated to our families, who tolerated our late nights and the laptops at the dinner table, and to "
+              "every student who has spent an hour hunting for one page.")
 
 ACK = [
-    "We would like to thank everyone who helped us finish this project. We are especially grateful to our "
-    "supervisor, Ms Mahreen Tariq, for her guidance, her patience, and for asking the questions that made us "
-    "test things we would otherwise have assumed.",
-    "We also thank our parents, siblings and friends for their encouragement, and the students who tried early "
-    "versions of EchoLearn and told us plainly what did not work.",
+    "We are thankful to everyone who supported us in completing this project. Our special thanks go to our "
+    "supervisor, Ms Mahreen Tariq, for her guidance and patience, and for the questions that pushed us to test what "
+    "we would otherwise have taken for granted.",
+    "We are also grateful to our parents, siblings and friends for their encouragement, and to the students who "
+    "tried early versions of EchoLearn and told us honestly what did not work.",
 ]
 
 ABSTRACT = (
-    "EchoLearn is a study assistant that answers questions from a student's own documents. A student uploads PDF, "
-    "Word, PowerPoint, text, spreadsheet, image, audio or video files, and the system extracts the text (using OCR "
-    "for scanned pages and Whisper for recordings), indexes it, and answers questions in text or voice. Every "
-    "answer is tied to the pages it came from, and the system says so when the documents do not contain the "
-    "answer. Documents can be read inside the application, where any selected word, sentence or formula is "
-    "explained simply using the surrounding text. The same material is used to generate quizzes, flashcards "
-    "scheduled with the SM-2 algorithm, study plans, a tutor mode that gives hints in steps, revision sheets and "
-    "practice papers, and answers can be explained again in Urdu or Roman Urdu. The web client is built with "
-    "Next.js, the backend with FastAPI and PostgreSQL, and a Flutter application provides a mobile client. Answers "
-    "come from open-weight models served by Groq, with Gemini as a fallback. Because a purely semantic search could "
-    "not find exact passages or numbered items, we combined vector search with BM25 keyword search and a "
-    "reference lookup, merged by reciprocal rank fusion. On the 417-page textbook Mathematics for Machine "
-    "Learning this raised the retrieval of exact passages from 23 of 60 to 60 of 60 at a cost of about one "
-    "millisecond per query. On the same book, processed in about two minutes, every answer the system gave cited "
-    "a correct page and every unanswerable question that reached the model was declined. An automated suite of 76 tests covers security, quotas, spaced repetition, chunking, status "
-    "transitions, the reader and the API, and all pass. The system runs on free-tier hosting, whose daily model "
-    "limits are its main constraint; a formal study with students is left as future work."
+    "EchoLearn is a study support system. Users can provide PDF, Word, PowerPoint, text, spreadsheet, image, audio "
+    "and video files. The text within these is extracted (OCR is performed on scanned documents and Whisper on "
+    "audio) and indexed. The user can ask a question by text or voice and get an answer that cites the pages it "
+    "came from; if the answer cannot be found in the documents, this is indicated. Within a document, any word, "
+    "sentence or equation can be highlighted and a simple explanation is given based on the surrounding text. "
+    "Quizzes, flashcards (scheduled with the SM-2 algorithm), study plans, tutoring (with hints of increasing "
+    "strength), revision sheets and practice papers can be created from the content, and any answer can be "
+    "explained further in Urdu or Roman Urdu. The application is built with Next.js for the front end, FastAPI and "
+    "PostgreSQL for the back end, and Flutter for the mobile client. Answers are produced by open-weight models on "
+    "Groq, with a fallback to Gemini. As we could not find exact passages and numbered items using semantic "
+    "similarity alone, we combined vector search with keyword search (BM25) and a reference lookup, merged with "
+    "reciprocal rank fusion. On the 417-page textbook Mathematics for Machine Learning, this increased exact "
+    "passage matches from 23/60 to 60/60, at a cost of approximately 1 ms per query. For the same textbook "
+    "(processed in about 2 minutes), every answer the system gave cited a correct page, and every unanswerable "
+    "question that reached the model was declined. A suite of 76 automated tests confirms that security, usage "
+    "limits, spaced repetition, chunking, status changes, the document reader and the API all work correctly. "
+    "Because the system is deployed on free-tier hosting, its main limitation is the model providers' rate limits. "
+    "A formal study with users is planned as future work."
 )
 
 # ------------------------------------------------------------------------------------------

@@ -111,23 +111,23 @@ W = [0.7, 2.4, 2.2, 0.95]
 BLOCKS = [
     ("h1", "Chapter 6: Testing and Evaluation"),
     ("h2", "6.1 Overview"),
-    ("p", "Two kinds of evidence are reported in this chapter. The first is an automated test suite that checks the "
-          "logic the rest of the system depends on: security, quotas, spaced repetition, chunking, retrieval "
-          "helpers, status transitions, the reader and the API's public behaviour. The second is measurement on "
-          "a real, large document, the 417-page textbook Mathematics for Machine Learning [[mml]]: a comparison "
-          "of retrieval methods, and an end-to-end evaluation of processing, answers and explanations. We "
-          "did not run a formal study with external users; this is stated in Section 6.6 and not hidden."),
+    ("p", "This chapter presents two types of evidence. The first is an automated test suite covering the logic that "
+          "the rest of the system relies on: security, quotas, spaced repetition, chunking, retrieval helpers, "
+          "status transitions, the reader and the API's public behaviour. The second is a set of measurements on a "
+          "real, long document, the 417-page textbook Mathematics for Machine Learning [[mml]]: a comparison of "
+          "retrieval methods and an end-to-end evaluation of processing, answers and explanations. We did not "
+          "conduct a formal study with outside users; Section 6.6 states this openly."),
 
     ("h2", "6.2 Functional testing"),
-    ("p", "The suite uses Python's unittest and contains 76 tests in three files: test_core.py (41 tests of "
-          "security, quotas, spaced repetition, chunking, retrieval helpers and the API), test_state_machines.py "
-          "(12 tests of the status transitions) and test_reader_and_reliability.py (23 tests of the reader "
-          "explanations, document failures, retry and rename, voice consent, feedback, the voice provider's "
-          "limits and sign-up emails). They are written to be free of side effects: no test creates a real "
-          "account, sends an email, or writes to the database or the vector store; the newer suites use small "
-          "in-memory stand-ins for the database. The eight HTTP tests call the running backend only on endpoints "
-          "that are rejected before any state is changed. The suite was run on the final code; the actual-result "
-          "column below is copied from that run."),
+    ("p", "The suite is written with Python's unittest and holds 76 tests across three files: test_core.py (41 tests "
+          "covering security, quotas, spaced repetition, chunking, retrieval helpers and the API), "
+          "test_state_machines.py (12 tests covering status transitions) and test_reader_and_reliability.py (23 "
+          "tests covering reader explanations, document failures, retry and rename, voice consent, feedback, the "
+          "voice provider's limits and sign-up emails). The tests are designed to have no side effects: none of them "
+          "creates a real account, sends an email, or writes to the database or the vector store, and the newer "
+          "suites use small in-memory substitutes for the database. The eight HTTP tests hit the running backend "
+          "only on endpoints that reject the request before any state changes. The suite was run against the final "
+          "code, and the actual-result column below is taken from that run."),
     ("h3", "6.2.1 Authentication and security"),
     ("table", "t_auth", "Authentication and security test cases", HDR, _rows(T_AUTH), W),
     ("h3", "6.2.2 Plans and quotas"),
@@ -140,11 +140,11 @@ BLOCKS = [
     ("table", "t_ret", "Retrieval helper test cases", HDR, _rows(T_RET), W),
     ("h3", "6.2.6 API behaviour"),
     ("table", "t_api", "API contract test cases", HDR, _rows(T_API), W),
-    ("p", "One failure occurred during development and is worth recording. The first version of the login test "
-          "used an email address on the reserved \".test\" domain and expected a 401. The server correctly "
-          "answered 422, because the email validator rejects reserved domains before the login logic runs. The "
-          "same mistake made the short-password test pass for the wrong reason. Both tests now use a normal "
-          "domain, so each checks what its name says."),
+    ("p", "One failure during development deserves a mention. The original login test used an email on the reserved "
+          "\".test\" domain and expected a 401. The server rightly returned 422, since the email validator rejects "
+          "reserved domains before the login logic even runs. The same oversight caused the short-password test to "
+          "pass for the wrong reason. Both tests now use an ordinary domain, so each one checks what its name "
+          "claims."),
     ("h3", "6.2.7 Status transitions"),
     ("table", "t_sm", "Study plan, moderation and retry transition test cases", HDR, _rows_named(T_SM), W),
     ("h3", "6.2.8 Reader, documents and reliability"),
@@ -152,29 +152,29 @@ BLOCKS = [
 
     ("h2", "6.3 Retrieval evaluation"),
     ("h3", "6.3.1 Method"),
-    ("p", "The test document is the textbook Mathematics for Machine Learning [[mml]]: 417 pages, uploaded "
-          "through the application and indexed into 1,226 chunks. It is a demanding case for a retriever: "
-          "it is long, full of formulas, and refers to its own numbered examples, definitions and theorems. "
-          "The PDF text extractor also drops many spaces in this book (\"thecolumnrankequalstherowrank\"), "
-          "which is common in typeset PDFs and makes the text harder to match."),
-    ("p", "Three sets of queries were built automatically from the indexed text with a fixed random seed "
-          "(2026), so that the test is repeatable and not chosen by hand."),
+    ("p", "The test document is the textbook Mathematics for Machine Learning [[mml]]: 417 pages, uploaded through "
+          "the app and indexed as 1,226 chunks. It is a hard case for a retriever, being long, dense with formulas, "
+          "and full of references to its own numbered examples, definitions and theorems. In addition, the PDF text "
+          "extractor loses many spaces in this book (\"thecolumnrankequalstherowrank\"), a common issue with typeset "
+          "PDFs that makes the text harder to match."),
+    ("p", "Three query sets were generated automatically from the indexed text using a fixed random seed (2026), so "
+          "the test can be repeated and was not hand-picked."),
     ("ul", [
-        "Concept questions: 20 questions in ordinary language, such as \"What is a conjugate prior?\" or "
-        "\"How does backpropagation compute gradients?\". The correct pages are those whose text holds the "
-        "defining heading; a hit is a returned chunk within one page of a correct page.",
-        "Numbered labels: the book contains 221 distinct labels of the form Example, Definition or Theorem "
-        "followed by a number. 60 were sampled and asked as \"What does Example 4.5 say?\"; a hit is a "
-        "returned chunk that contains the label.",
-        "Exact phrases: 60 chunks were sampled, and five consecutive words longer than three letters were "
-        "taken from each, giving a question of the form \"what does it say about ...\".",
+        "Concept questions: 20 everyday-language questions such as \"What is a conjugate prior?\" or \"How does "
+        "backpropagation compute gradients?\". The correct pages are those containing the defining heading, and a "
+        "hit is any returned chunk within one page of a correct page.",
+        "Numbered labels: the book has 221 distinct labels made of Example, Definition or Theorem plus a number. "
+        "Sixty were sampled and asked in the form \"What does Example 4.5 say?\"; a hit is a returned chunk "
+        "containing the label.",
+        "Exact phrases: 60 chunks were sampled, and from each one five consecutive words longer than three letters "
+        "were taken to form a question of the type \"what does it say about ...\".",
     ]),
-    ("p", "Two systems were compared at the same depth (the top 8 chunks). System A is dense-only retrieval, "
-          "which is how the application worked before this change. System B is the hybrid retrieval described "
-          "in Chapter 4. For phrase queries, the strict metric counts a hit only when the sampled chunk itself "
-          "is returned, and the lenient metric when all five words appear in any returned chunk. No language "
-          "model was involved, so the numbers measure retrieval and not answer wording. The script and its raw "
-          "output are kept in evidence/eval_mml_retrieval.py and eval_mml_retrieval.json."),
+    ("p", "Both systems were compared at the same depth (the top 8 chunks). System A is dense-only retrieval, which "
+          "is how the app behaved before this change. System B is the hybrid retrieval described in Chapter 4. For "
+          "phrase queries, the strict metric counts a hit only if the sampled chunk itself is returned, while the "
+          "lenient metric counts one if all five words appear in any returned chunk. No language model took part, "
+          "so the figures reflect retrieval alone and not the wording of answers. The script and its raw output are "
+          "stored in evidence/eval_mml_retrieval.py and eval_mml_retrieval.json."),
     ("h3", "6.3.2 Results"),
     ("table", "t_eval", "Retrieval results on Mathematics for Machine Learning (top 8 chunks)",
      ["Query set", "Metric", "A: dense only", "B: hybrid"],
@@ -188,40 +188,40 @@ BLOCKS = [
          ["Median time per query (warm)", "Exact phrases", "28 ms", "29 ms"],
      ], [2.0, 1.95, 1.15, 1.15]),
     ("h3", "6.3.3 Discussion"),
-    ("p", "On questions written in ordinary language both systems found the right pages every time. These "
-          "questions use the book's own vocabulary, which is exactly what meaning-based search is good at, and "
-          "adding keyword search did not disturb those results."),
-    ("p", "The difference appears when the question depends on exact wording. Dense retrieval found the sampled "
-          "passage for only 23 of 60 phrase queries, because a vector captures the general topic of a passage "
-          "and many passages in a textbook share a topic. Hybrid retrieval found all 60, because the keyword "
-          "index matches the rare words of the phrase directly. The same mechanism doubled the hit rate for "
-          "numbered labels, from 6 to 13 of 60, but most labels were still missed. A label such as \"Example "
-          "4.5\" is extracted as \"Example4.5\", which the keyword index stores as a different token, and the "
-          "reference lookup was written for bracketed markers such as [12] rather than for labels. This is "
-          "the clearest weakness found by the evaluation and is listed as future work."),
-    ("p", "The cost is negligible. Hybrid retrieval added at most 1 ms per query once warm. The first query on "
-          "a document builds its keyword index; for the 1,226 chunks of this book the whole first call, "
-          "including loading the chunks from the store, took 1.9 s."),
+    ("p", "For questions phrased in ordinary language, both systems located the correct pages every time. Such "
+          "questions reuse the book's own vocabulary, which is precisely where meaning-based search excels, and "
+          "adding keyword search left those results intact."),
+    ("p", "The gap opens when a question relies on exact wording. Dense retrieval recovered the sampled passage for "
+          "just 23 of 60 phrase queries, because a vector reflects the broad topic of a passage and many textbook "
+          "passages share a topic. Hybrid retrieval recovered all 60, since the keyword index matches the phrase's "
+          "rare words directly. The same mechanism doubled the hit rate on numbered labels, from 6 to 13 out of 60, "
+          "but most labels were still missed. A label such as \"Example 4.5\" comes out of extraction as "
+          "\"Example4.5\", which the keyword index stores as a separate token, and the reference lookup was designed "
+          "for bracketed markers such as [12] rather than for labels. This is the most obvious weakness the "
+          "evaluation uncovered, and it is listed as future work."),
+    ("p", "The overhead is negligible. Once warm, hybrid retrieval added no more than 1 ms per query. The first query "
+          "on a document builds its keyword index; for this book's 1,226 chunks, that entire first call, including "
+          "loading the chunks from the store, took 1.9 s."),
 
     ("h2", "6.4 Answer and explanation evaluation"),
     ("h3", "6.4.1 Method"),
-    ("p", "The same textbook (17.6 MB) was used to test the whole pipeline as a student meets it. It was "
-          "uploaded through the application as the local test account, with the same configuration as normal "
-          "use. The script evidence/eval_mml.py then ran the checks below against the processed document; its "
-          "raw output is kept in evidence/eval_mml.json."),
+    ("p", "The same textbook (17.6 MB) was used to test the complete pipeline the way a student experiences it. It "
+          "was uploaded through the app under the local test account, using the normal configuration. The script "
+          "evidence/eval_mml.py then carried out the checks below on the processed document, and its raw output is "
+          "stored in evidence/eval_mml.json."),
     ("ul", [
-        "Processing: the time from upload to the document becoming ready, and the number of chunks produced.",
-        "Answers: 22 questions (the 20 concept questions of Section 6.3 and two numbered references, \"What "
-        "does Example 4.5 compute?\" and \"What does Definition 6.13 define?\") through the full answer "
-        "pipeline, recording whether an answer was given, "
-        "whether a cited page is correct, whether the answer contains the expected key terms, and the time "
-        "taken. A further 8 questions have no answer in the book (a football team, ChatGPT, a recipe, a stock "
-        "price and similar) and should be declined.",
-        "Explanations: the reader's Explain with AI on a term (\"positive definite\"), a sentence from the "
+        "Processing: how long the document took to go from upload to ready, and how many chunks were created.",
+        "Answers: 22 questions (the 20 concept questions from Section 6.3 plus two numbered references, \"What does "
+        "Example 4.5 compute?\" and \"What does Definition 6.13 define?\") passed through the full answer pipeline, "
+        "recording whether an answer was returned, "
+        "whether a cited page was correct, whether the answer included the expected key terms, and how long it "
+        "took. Eight more questions have no answer in the book (a football team, ChatGPT, a recipe, a stock price "
+        "and the like) and ought to be declined.",
+        "Explanations: the reader's Explain with AI applied to a term (\"positive definite\"), a sentence from the "
         "conjugate-prior page and a formula line from the SVD section.",
     ]),
-    ("p", "Questions were sent one at a time with a 25-second pause between them so that the answer model's "
-          "8,000 tokens-per-minute limit was respected. The model provider used for every call was recorded."),
+    ("p", "Questions were submitted one by one with a 25-second gap between them to stay within the answer model's "
+          "limit of 8,000 tokens per minute. The provider that handled each call was logged."),
     ("h3", "6.4.2 Results"),
     ("table", "t_mml", "Results on Mathematics for Machine Learning (417 pages)",
      ["Measure", "Result"],
@@ -239,139 +239,138 @@ BLOCKS = [
          ["Model calls in the run: Gemini fallback", "5 succeeded, 4 failed"],
      ], [3.75, 2.5]),
     ("h3", "6.4.3 Discussion"),
-    ("p", "Every answer the system gave cited a correct page: 19 of 19. Two answers did not contain every "
-          "expected term, but both were correct: the orthogonal matrix was defined by AA\u1d40 = I = A\u1d40A, and "
-          "Bayes' theorem was given as p(x | y) = p(y | x) p(x) / p(y), which a word-matching check cannot "
-          "credit. All seven unanswerable questions that reached the model were declined with no sources, so "
-          "the system did not invent an answer once. Explanations took between 1 and 9 seconds and each "
-          "contained four key points and an example. One weakness showed: the formula line was classified as "
-          "code, because it held only symbols and an equation number; the explanation was still correct."),
-    ("p", "The two numbered references were not answered, for the reason found in Section 6.3: the passages "
-          "holding Example 4.5 and Definition 6.13 were not retrieved. For Definition 6.13 the model said that "
-          "the excerpts did not contain it rather than guessing."),
-    ("p", "The four failed calls all came from provider quotas, not from the application. By the end of the run "
-          "the free Groq plan's daily allowance of 200,000 tokens was used up, and the free Gemini fallback "
-          "had reached its daily request limit, so the last calls had no model to go to. The application "
-          "handled this as designed: it showed an error with a retry hint instead of an answer, and nothing "
-          "wrong was shown to the user. The questions asked in the application earlier the same day, before "
-          "the quota was used, were all answered (Section 6.5). The result is still a real limit of "
-          "free-tier hosting and is recorded in Section 6.6."),
+    ("p", "Each answer the system produced cited a correct page: 19 out of 19. Two answers lacked some of the expected "
+          "terms, yet both were right: the orthogonal matrix was defined through AAᵀ = I = AᵀA, and Bayes' "
+          "theorem was written as p(x | y) = p(y | x) p(x) / p(y), which a word-matching check cannot recognise. All "
+          "seven unanswerable questions that reached the model were declined with no sources attached, so the system "
+          "never made up an answer. Explanations took from 1 to 9 seconds, and every one included four key points "
+          "and an example. One flaw surfaced: the formula line was classified as code, because it consisted only of "
+          "symbols and an equation number, although the explanation itself was correct."),
+    ("p", "The two numbered references went unanswered for the reason identified in Section 6.3: the passages "
+          "containing Example 4.5 and Definition 6.13 were not retrieved. For Definition 6.13, the model stated that "
+          "the excerpts did not include it instead of guessing."),
+    ("p", "All four failed calls were caused by provider quotas rather than by the application. Toward the end of "
+          "the run, the free Groq plan's daily allowance of 200,000 tokens had been consumed, and the free Gemini "
+          "fallback had hit its daily request cap, leaving the last calls with no model available. The app responded "
+          "as intended: it displayed an error with a suggestion to retry instead of an answer, and the user was "
+          "never shown anything incorrect. Questions asked in the app earlier that day, before the quota ran out, "
+          "were all answered (Section 6.5). This remains a genuine constraint of free-tier hosting and is noted in "
+          "Section 6.6."),
 
     ("h2", "6.5 Worked example: studying from the textbook"),
-    ("p", "A team member used EchoLearn on Mathematics for Machine Learning as a student would and exported the "
-          "chat. Asked to define the rank of a matrix, the system answered with the number of linearly "
-          "independent rows or columns, gave a small example and cited page 53. Asked to explain eigenvalues and "
-          "eigenvectors for a beginner, it gave the eigenvalue equation Ax = \u03bbx (page 111) and then worked "
-          "through the book's Example 4.5 step by step: the characteristic polynomial, the eigenvalues 2 and 5, "
-          "and an eigenvector for each, citing pages 111 to 113. A follow-up, \"How is PCA connected to "
-          "eigenvectors?\", linked the covariance matrix, its eigen-decomposition and the projection onto the "
-          "top eigenvectors, citing pages 340 to 349. \"What does conjugate prior mean?\" was answered from "
-          "Definition 6.13 on page 214, and a question on gradient descent explained the update rule and the "
-          "effect of a step size that is too small or too large, from pages 234 to 238. Two questions with no "
-          "answer in the book, the author's favourite football team and what the book says about ChatGPT, "
-          "were both declined."),
+    ("p", "One team member studied Mathematics for Machine Learning with EchoLearn as a student would, then exported "
+          "the chat. When asked to define the rank of a matrix, the system replied with the number of linearly "
+          "independent rows or columns, offered a small example and cited page 53. When asked to explain eigenvalues "
+          "and eigenvectors for a beginner, it gave the eigenvalue equation Ax = λx (page 111) and then stepped "
+          "through the book's Example 4.5: the characteristic polynomial, the eigenvalues 2 and 5, and an eigenvector "
+          "for each, citing pages 111 to 113. A follow-up question, \"How is PCA connected to eigenvectors?\", "
+          "connected the covariance matrix, its eigen-decomposition and projection onto the leading eigenvectors, "
+          "citing pages 340 to 349. \"What does conjugate prior mean?\" was answered from Definition 6.13 on page "
+          "214, and a question on gradient descent explained the update rule and what happens when the step size is "
+          "too small or too large, drawing on pages 234 to 238. Two questions the book cannot answer, the author's "
+          "favourite football team and what the book says about ChatGPT, were both declined."),
 
     ("h2", "6.6 Known issues and limitations"),
     ("ul", [
-        "No user study. We have not measured whether students learn more with EchoLearn. The questionnaire in "
-        "Appendix C is ready for such a study.",
-        "One document, one language. The evaluations use one English textbook. Results on handwritten "
-        "notes, slides or Urdu documents are not measured.",
-        "Numbered labels in text. References such as \"Example 4.5\" or \"Definition 6.13\" are not pinned by "
-        "the reference lookup, and missing spaces in some PDFs' extracted text weaken keyword search for them.",
-        "Generated material is not scored. The correctness of generated quizzes, flashcards and practice papers "
-        "relies on the verification steps described in Chapter 4; we did not measure how often they are wrong.",
-        "Speech and OCR quality are not measured. Transcription accuracy depends on audio quality and accent, and "
-        "scanned pages are limited by a time budget.",
-        "Reference lookup targets bracketed markers. Items numbered in other styles (for example \"Q7)\" or "
-        "\"7.\") are found by keyword search but not pinned.",
-        "Provider limits. On the free plan used, the answer model allows 8,000 tokens per minute and 200,000 "
-        "tokens per day, and the Gemini fallback only a small number of requests per day. The textbook "
-        "evaluation reached both daily limits, so a deployment for many students needs a paid plan.",
-        "Single-instance assumptions. The keyword index and the rate limiter are held in the memory of one "
-        "process. Running several backend instances would duplicate the index and share no rate-limit state.",
+        "No user study. We have not measured whether students learn more when using EchoLearn. The questionnaire in "
+        "Appendix C is prepared for such a study.",
+        "One document, one language. The evaluations rely on a single English textbook. Performance on handwritten "
+        "notes, slides or Urdu documents has not been measured.",
+        "Numbered labels in text. References like \"Example 4.5\" or \"Definition 6.13\" are not pinned by the "
+        "reference lookup, and spaces missing from some PDFs' extracted text weaken keyword search for them.",
+        "Generated material is not scored. The accuracy of generated quizzes, flashcards and practice papers depends "
+        "on the verification steps in Chapter 4; we did not measure how often they contain errors.",
+        "Speech and OCR quality are not measured. Transcription accuracy varies with audio quality and accent, and "
+        "scanned pages are constrained by a time budget.",
+        "Reference lookup targets bracketed markers. Items numbered in other styles (for example \"Q7)\" or \"7.\") "
+        "are found by keyword search but are not pinned.",
+        "Provider limits. On the free plan we used, the answer model allows 8,000 tokens per minute and 200,000 "
+        "tokens per day, and the Gemini fallback only a few requests per day. The textbook evaluation hit both "
+        "daily limits, so serving many students would require a paid plan.",
+        "Single-instance assumptions. The keyword index and the rate limiter live in the memory of a single "
+        "process. Running multiple backend instances would duplicate the index and share no rate-limit state.",
     ]),
 
     # ---------------------------------------------------------------- Chapter 7
     ("h1", "Chapter 7: Conclusion and Future Work"),
     ("h2", "7.1 Summary of work"),
-    ("p", "EchoLearn was built to answer a simple frustration: the answer is somewhere in the student's own "
-          "files, and the tools that could find it either guess or cost money. The result is a web and mobile "
-          "application in which a student uploads documents of many kinds, asks questions in text or voice, and "
-          "gets answers with the pages they came from. Documents can be read inside the application, and any "
-          "selected word, sentence or formula can be explained in simple terms. The same material feeds quizzes, "
-          "flashcards scheduled with SM-2, a study plan, a guided tutor, revision sheets and practice papers, "
-          "and explanations can be requested in Urdu or Roman Urdu."),
-    ("p", "The main technical contribution is the retrieval pipeline. A purely semantic search could not find a "
-          "numbered item, so the system combines vector search, keyword search and reference lookup, merges the "
-          "rankings, and follows a passage across a page break. This raised the retrieval of exact passages in a "
-          "417-page textbook from 23 of 60 to 60 of 60 at a cost of about one "
-          "millisecond per query. On the same book, processed in about two minutes, every answer the system "
-          "gave cited a correct page, and every question without an answer in the book was declined."),
+    ("p", "EchoLearn grew out of a common frustration: the answer is somewhere in the student's own files, and the "
+          "tools able to find it either guess or charge for it. The outcome is a web and mobile application where a "
+          "student uploads many kinds of documents, asks questions by text or voice, and receives answers together "
+          "with the pages they came from. Documents can be read within the app, and any highlighted word, sentence "
+          "or formula can be explained in plain language. The same material powers quizzes, SM-2 scheduled "
+          "flashcards, a study plan, a guided tutor, revision sheets and practice papers, and explanations are "
+          "available in Urdu or Roman Urdu."),
+    ("p", "The principal technical contribution is the retrieval pipeline. Pure semantic search could not locate a "
+          "numbered item, so the system blends vector search, keyword search and reference lookup, fuses the "
+          "rankings, and follows a passage over a page break. This lifted exact passage retrieval in a 417-page "
+          "textbook from 23 of 60 to 60 of 60 for roughly one millisecond "
+          "extra per query. On the same book, which was processed in around two minutes, every answer the system "
+          "gave cited a correct page, and every question the book could not answer was declined."),
     ("h2", "7.2 Evaluation of objectives"),
-    ("p", "Going back to the objectives in Chapter 1: the full-stack application, with web, mobile and "
-          "administration clients, was built and is deployable on free hosting. The processing of PDF, Office, "
-          "text, CSV, image, audio and video files, including OCR and transcription, is implemented. Answers are "
-          "produced by retrieval-augmented generation with page or timestamp citations, and the system declines "
-          "when the information is missing. Quizzes, SM-2 flashcards, study plans, revision sheets and practice "
-          "papers are generated from the uploaded material, and the tutor mode with its hint ladder is "
-          "implemented, and so is the document reader with explanations of selected text. Voice input, spoken "
-          "answers, a cloned voice recorded with consent, and Urdu or Roman Urdu explanations are available. Accounts, "
-          "plans with limits and the administration console are complete. The testing objective was met for the "
-          "core logic (76 automated tests, all passing), for retrieval and for answers on a real textbook; it was not met for user outcomes, as explained in Section 6.6. The "
-          "mobile client covers the main features and not every screen of the web client."),
+    ("p", "Returning to the objectives set in Chapter 1: the full-stack application, including web, mobile and admin "
+          "clients, has been built and can be deployed on free hosting. Processing of PDF, Office, text, CSV, image, "
+          "audio and video files, with OCR and transcription, is in place. Answers come from retrieval-augmented "
+          "generation with page or timestamp citations, and the system declines when information is absent. "
+          "Quizzes, SM-2 flashcards, study plans, revision sheets and practice papers are produced from the uploaded "
+          "material; the tutor mode with its hint ladder is implemented, as is the document reader with "
+          "explanations of highlighted text. Voice input, spoken answers, a cloned voice recorded with consent, and "
+          "Urdu or Roman Urdu explanations are all available. Accounts, plans with limits and the admin console are "
+          "finished. The testing objective was achieved for the core logic (76 automated tests, all passing) and for "
+          "retrieval and answers on a real textbook, but not for user outcomes, as Section 6.6 explains. The "
+          "mobile client covers the core features rather than every screen of the web client."),
     ("h2", "7.3 Lessons learned"),
     ("h3", "7.3.1 Measure retrieval instead of assuming it works"),
-    ("p", "The system looked fine on questions in natural language and failed on a question that "
-          "contained a number. Once we wrote the evaluation script, the failure was easy to quantify and easy "
-          "to fix. We would now build the evaluation set at the start of a retrieval project, not at the end."),
+    ("p", "The system seemed fine on natural-language questions yet failed on a question containing a number. Once "
+          "we wrote the evaluation script, the failure was simple to quantify and simple to fix. In a future "
+          "retrieval project we would create the evaluation set at the beginning rather than at the end."),
     ("h3", "7.3.2 The hosting plan shapes the architecture"),
-    ("p", "Memory limits, a sleeping host, a non-persistent disk and a token-per-minute cap each forced a "
-          "design change: ONNX instead of PyTorch, a selectable vector store, a context cap and a fallback "
-          "model. Deciding the target host first would have saved a rewrite."),
+    ("p", "Memory caps, a host that sleeps, a disk that does not persist and a tokens-per-minute limit each forced a "
+          "design change: ONNX in place of PyTorch, a switchable vector store, a context cap and a fallback model. "
+          "Choosing the target host up front would have spared us a rewrite."),
     ("h3", "7.3.3 Let the model choose, but let code verify"),
-    ("p", "For generated study material the models are used to select and organise, and ordinary code checks the "
-          "result: facts are matched to the chunk they came from, questions are checked against the passage they "
-          "cite, and the final step picks items by identifier and does not rewrite them. This kept generated "
-          "material tied to the documents."),
+    ("p", "For generated study material, the models select and arrange content while plain code checks the outcome: "
+          "facts are traced to the chunk they came from, questions are compared with the passage they cite, and the "
+          "final step selects items by identifier without rewording them. This kept the generated material anchored "
+          "to the documents."),
     ("h3", "7.3.4 Make every status change explicit"),
-    ("p", "Several bugs came from statuses whose allowed changes were only implied: a session that could be "
-          "reopened, a job left \"processing\" forever after a restart, a document retried while still being "
-          "parsed. Writing the transitions down in one place and marking interrupted jobs as failed at start-up "
-          "removed a whole class of problems that were hard to see in testing."),
+    ("p", "A number of bugs arose from statuses whose permitted changes were only implied: a session that could be "
+          "reopened, a job stuck as \"processing\" forever after a restart, a document retried mid-parse. Recording "
+          "the transitions in one place and marking interrupted jobs as failed on start-up eliminated a whole "
+          "category of problems that testing had struggled to reveal."),
     ("h3", "7.3.5 Test the deployed configuration"),
-    ("p", "Two failures appeared only online: a vector store that local testing never used, and a voice provider "
-          "that reached its account limit. An administrator page that runs each step on the live server turned "
-          "a vague \"upload failed\" into a precise cause within one click."),
+    ("p", "Two failures showed up only online: a vector store never exercised in local testing, and a voice provider "
+          "that hit its account limit. An admin page that runs each step on the live server turned an unhelpful "
+          "\"upload failed\" into an exact cause in a single click."),
     ("h3", "7.3.6 Keep engines pure"),
-    ("p", "Writing the tutor as an engine with no database access made it testable and made failures cheap, "
-          "because state is saved after each step. The same split between logic and storage made the SM-2 and "
-          "quota code easy to test."),
+    ("p", "Building the tutor as an engine without database access made it testable and kept failures cheap, since "
+          "state is saved after every step. The same separation of logic from storage made the SM-2 and quota code "
+          "straightforward to test."),
     ("h2", "7.4 Future work"),
     ("h3", "7.4.1 Urdu-native retrieval"),
-    ("p", "Documents and questions in Urdu script need a multilingual embedding model and a tokeniser that "
-          "handles Urdu for the keyword index. Today the Urdu support is an explanation layer over English "
-          "retrieval."),
+    ("p", "Handling documents and questions in Urdu script requires a multilingual embedding model and a tokeniser "
+          "that supports Urdu for the keyword index. At present, Urdu support is an explanation layer on top of "
+          "English retrieval."),
     ("h3", "7.4.2 Lookup of labelled items"),
-    ("p", "Extending the reference lookup from bracketed markers to labels such as Example 4.5, Definition 6.13, "
-          "Theorem 2 or Section 3.1, and repairing words that the PDF extractor joins together, so that a "
-          "question that names a numbered item in a textbook finds it directly."),
+    ("p", "The reference lookup could be extended from bracketed markers to labels such as Example 4.5, Definition "
+          "6.13, Theorem 2 or Section 3.1, and words merged by the PDF extractor could be separated again, so that a "
+          "question naming a numbered item in a textbook finds it directly."),
     ("h3", "7.4.3 A larger evaluation set"),
-    ("p", "A set of questions written by students, including paraphrased and multi-step ones, over several "
-          "subjects, with a reranking model compared against the current fusion."),
+    ("p", "A collection of questions written by students, including paraphrased and multi-step ones, across several "
+          "subjects, with a reranking model compared against the present fusion method."),
     ("h3", "7.4.4 A user study"),
-    ("p", "A short study with students preparing for a real exam, comparing quiz scores and time spent with and "
+    ("p", "A brief study with students preparing for an actual exam, comparing quiz scores and study time with and "
           "without the application."),
     ("h3", "7.4.5 Shared state and paid model capacity"),
-    ("p", "Moving the rate limiter and the keyword index to a shared store, so that more than one backend "
-          "process can run, and moving the answer model to a paid tier so that daily token limits do not stop "
-          "a class of students mid-session."),
+    ("p", "Moving the rate limiter and the keyword index into a shared store, so that several backend processes can "
+          "run together, and moving the answer model to a paid tier so that daily token limits do not halt a class "
+          "of students partway through a session."),
     ("h3", "7.4.6 Payments and teacher tools"),
-    ("p", "Online checkout for the paid plan, and class-level analytics that show a teacher which topics are "
-          "hard without exposing individual students' files."),
+    ("p", "Online payment for the paid plan, and class-level analytics showing teachers which topics are difficult "
+          "without exposing individual students' files."),
     ("h2", "7.5 Final remarks"),
-    ("p", "The most useful finding of the project came from a failure: a simple question about a numbered item "
-          "returned \"couldn't find this\", and that forced us to measure what we had only assumed. EchoLearn is "
-          "not finished in the way a commercial product is, but it does what it set out to do, and the parts "
-          "that do not work yet are written down in this report."),
+    ("p", "The project's most valuable finding came from a failure: a plain question about a numbered item returned "
+          "\"couldn't find this\", which pushed us to measure what we had merely assumed. EchoLearn is not finished in "
+          "the sense a commercial product would be, but it achieves what it set out to do, and the parts that do not "
+          "yet work are documented in this report."),
 ]

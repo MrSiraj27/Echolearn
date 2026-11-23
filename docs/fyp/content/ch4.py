@@ -3,155 +3,166 @@
 BLOCKS = [
     ("h1", "Chapter 4: System Design and Architecture"),
     ("h2", "4.1 Overview"),
-    ("p", "This chapter explains how EchoLearn is put together and why. It begins with the requirements the "
-          "system had to meet, then describes the architecture, the database, the API and the web client, and "
-          "finishes with the two AI pipelines that matter most: how a document becomes searchable, and how a "
-          "question becomes a cited answer."),
+    ("p", "This chapter details the structure of the EchoLearn system and the reasoning behind it. The system "
+          "requirements are discussed first, followed by the architecture, database, API and web client. Finally, "
+          "the two most important AI processes are described: turning a document into searchable text, and turning "
+          "a question into an answer with citations."),
 
     ("h2", "4.2 System requirements"),
     ("h3", "4.2.1 Functional requirements"),
-    ("p", "{tbl:frs} lists the functional requirements. Each one maps to implemented routes and screens, and the "
-          "requirement identifiers are used again in the testing chapter."),
+    ("p", "The functional requirements are listed in {tbl:frs}. Each requirement has corresponding routes and "
+          "screens, and the identifiers are referred to again in the testing chapter."),
     ("table", "frs", "Functional requirements",
      ["ID", "Requirement"],
      [
-         ["FR-01", "A visitor can register with a name, email and password (at least 8 characters) and must "
-                   "confirm the email address through a link that expires after 24 hours."],
-         ["FR-02", "A user can log in, stay signed in through a refresh token, and reset a forgotten password "
+         ["FR-01", "Users can register with a name, email address and password (minimum 8 characters), and must "
+                   "then verify their email through a link that is valid for 24 hours."],
+         ["FR-02", "Users can log in and stay logged in through a refresh token. Forgotten passwords can be reset "
                    "through an emailed link."],
-         ["FR-03", "A user can upload PDF, Word, PowerPoint, text, CSV, image, audio and video files, or add a "
-                   "video by link, within the size allowed by the plan."],
-         ["FR-04", "Uploaded files are processed in the background (parsing, OCR, transcription, chunking, "
-                   "embedding); the user can see the status and, when processing fails, the reason and a retry "
-                   "action."],
-         ["FR-05", "Each document gets a short summary and suggested questions once it is ready."],
-         ["FR-06", "Documents can be placed in folders and grouped into workspaces."],
-         ["FR-07", "A user can chat over one document, a folder or a workspace and receive a streamed answer with "
-                   "page or timestamp citations."],
-         ["FR-08", "When the documents do not contain the answer the system says so and shows no sources."],
-         ["FR-09", "A user can search inside a document and open the cited page with the passage highlighted."],
-         ["FR-10", "A user can ask by voice and listen to answers, with an optional cloned voice recorded in the "
-                   "browser after confirming consent."],
-         ["FR-11", "A user can request an answer again in Urdu or Roman Urdu."],
-         ["FR-12", "A user can generate a diagram or an infographic from a chat."],
-         ["FR-13", "A user can generate a quiz from documents, take it and see a score with explanations."],
-         ["FR-14", "Flashcards are scheduled with SM-2 and a daily review session shows what is due."],
-         ["FR-15", "A user can create a study plan from an exam date, then complete, skip or compress sessions."],
-         ["FR-16", "A user can run a tutor session that asks questions and gives hints in steps."],
-         ["FR-17", "A user can generate a one- or two-page revision sheet and download it as a PDF."],
-         ["FR-18", "A user can generate a practice paper, optionally patterned on uploaded past papers, and "
-                   "submit it for scoring."],
-         ["FR-19", "A user can see analytics about activity, weak topics and quiz results."],
-         ["FR-20", "Usage is limited by plan, and the user can see how much of each limit is used."],
-         ["FR-21", "An administrator can manage users, plans, limits, reported content and platform settings."],
-         ["FR-22", "A user can read a processed document page by page in the application, search it, and select "
-                   "any word, sentence, formula or passage to get a simple explanation based on the surrounding "
-                   "text, with follow-up questions."],
-         ["FR-23", "A user can rate an answer as helpful or not helpful, or report it as incorrect with a note."],
-         ["FR-24", "A user can rename, move, retry and delete documents from a dedicated documents page."],
-         ["FR-25", "Signing up with an address that already has an account sends that address a sign-in "
-                   "reminder, without revealing on screen that the account exists."],
+         ["FR-03", "Users can upload PDF, Word, PowerPoint, text, CSV, image, audio or video files, or add a video "
+                   "from a link. Uploads are subject to the limits of the user's plan."],
+         ["FR-04", "While files are being processed (parsed, OCR'd, transcribed, chunked and embedded), the user "
+                   "can see their progress. If there is a problem, the user is told the reason and can retry "
+                   "processing."],
+         ["FR-05", "When a document is ready, it comes with a summary and suggested questions."],
+         ["FR-06", "Documents can be organised into folders and further grouped into workspaces."],
+         ["FR-07", "Users can chat about one document, a folder or a workspace and receive a streamed response "
+                   "with page or timestamp citations."],
+         ["FR-08", "If the documents do not contain the required information, the user is told so and no sources "
+                   "are shown."],
+         ["FR-09", "Users can search within a document and go to a cited page with the relevant passage "
+                   "highlighted."],
+         ["FR-10", "Users can ask questions by voice and listen to the responses. Optionally, responses can be "
+                   "spoken in the user's own voice (recorded in the browser) once consent has been confirmed."],
+         ["FR-11", "Users can ask for an answer to be explained again in Urdu or Roman Urdu."],
+         ["FR-12", "Users can generate a diagram or infographic from a chat."],
+         ["FR-13", "Users can generate quizzes from documents, attempt them, and view their score and the "
+                   "explanations."],
+         ["FR-14", "Flashcards are scheduled using SM-2, and each day the system presents the cards that are due "
+                   "for review."],
+         ["FR-15", "Users can create a study plan from an exam date, and then complete, skip or compress its "
+                   "sessions."],
+         ["FR-16", "Users can start a tutoring session that asks questions and gives hints step by step."],
+         ["FR-17", "Users can generate a one- or two-page revision sheet and download it as a PDF."],
+         ["FR-18", "Users can generate practice papers (optionally based on uploaded past papers) and submit them "
+                   "for marking."],
+         ["FR-19", "Users can view analytics on their activity, weak topics and quiz results."],
+         ["FR-20", "Usage is limited according to the user's plan, and users can see how much of each limit they "
+                   "have used."],
+         ["FR-21", "An administrator can manage users, plans, limits, reported content and system settings."],
+         ["FR-22", "Users can read processed documents page by page within the app, search them, and select any "
+                   "word, sentence, formula or passage to receive a simple explanation based on the surrounding "
+                   "text, together with follow-up questions."],
+         ["FR-23", "Users can rate an answer as helpful or not helpful, or report it as incorrect with a note."],
+         ["FR-24", "Users can rename, move, retry and delete documents from a dedicated documents page."],
+         ["FR-25", "If a user registers with an email address that already has an account, a sign-in reminder is "
+                   "emailed to that address, but nothing on screen reveals that the account exists."],
      ], [0.7, 5.55]),
 
     ("h3", "4.2.2 Non-functional requirements"),
     ("table", "nfrs", "Non-functional requirements",
      ["ID", "Requirement", "How it is addressed"],
      [
-         ["NFR-01", "Security of credentials", "bcrypt password hashes; signed JWTs; refresh token in an "
-                                              "httpOnly, secure cookie."],
-         ["NFR-02", "Data isolation between users", "Every document and vector chunk carries the owner; "
-                                                   "queries filter on the owner."],
-         ["NFR-03", "Run on a small free host", "ONNX embedding model, batches of 16, OCR only for scanned "
-                                              "files, one parsing job at a time."],
-         ["NFR-04", "Resilience to provider failure", "Fallback from Groq to Gemini; fixed message when both "
-                                                     "fail; study plans cached in the database."],
-         ["NFR-05", "Fair use", "Per-plan quotas on documents, storage, messages, generations, voice and "
-                               "tutor sessions."],
-         ["NFR-06", "Responsiveness", "Answers stream token by token; ingestion runs outside the request."],
-         ["NFR-07", "Maintainability", "Alembic migrations; one module per feature; pinned dependencies."],
-         ["NFR-08", "Portability", "Vector store and file storage selected by configuration; Docker files "
-                                  "for self-hosting."],
-         ["NFR-09", "Reliability of background work", "Jobs interrupted by a restart are marked failed at "
-                                                      "start-up; status changes only along allowed transitions; "
-                                                      "retries reuse already-extracted text."],
-         ["NFR-10", "Session continuity", "Access tokens are renewed in the background and every authenticated "
-                                         "request retries once after renewing an expired token."],
-         ["NFR-11", "Usable on every screen size", "One design system (DESIGN.md) and layouts tested at 375, "
-                                                  "768, 1024, 1280 and 1920 pixels wide."],
+         ["NFR-01", "Security of credentials", "Passwords are hashed with bcrypt, tokens are signed JWTs, and the "
+                                              "refresh token is kept in a secure, httpOnly cookie."],
+         ["NFR-02", "Data isolation between users", "Every document and vector chunk records its owner, and "
+                                                   "queries are filtered by owner."],
+         ["NFR-03", "Run on a small free host", "ONNX embedding model, batches of 16, OCR only for scanned files, "
+                                              "and one parsing job at a time."],
+         ["NFR-04", "Resilience to provider failure", "If Groq is unavailable the system switches to Gemini; if "
+                                                     "both fail a fixed message is shown. Study plans are cached in "
+                                                     "the database."],
+         ["NFR-05", "Fair use", "Plan-based limits on documents, storage, messages, generations, voice and tutor "
+                               "sessions."],
+         ["NFR-06", "Responsiveness", "Answers are streamed token by token, and document ingestion runs separately "
+                                     "from the request."],
+         ["NFR-07", "Maintainability", "Alembic migrations, one module per feature, and pinned library versions."],
+         ["NFR-08", "Portability", "Vector store and file storage are chosen through configuration, and Docker "
+                                  "files are provided for self-hosting."],
+         ["NFR-09", "Reliability of background work", "Background jobs interrupted by a server restart are marked "
+                                                      "as failed, status changes are strictly controlled, and "
+                                                      "retries reuse text that was already extracted."],
+         ["NFR-10", "Session continuity", "Access tokens are renewed silently in the background, and each "
+                                         "authenticated request is retried once after an expired access token has "
+                                         "been renewed."],
+         ["NFR-11", "Usable on every screen size", "A single design system (DESIGN.md) is followed, and layouts "
+                                                  "were tested at 375, 768, 1024, 1280 and 1920 pixels wide."],
      ], [0.8, 2.0, 3.45]),
 
     ("h2", "4.3 System architecture"),
     ("h3", "4.3.1 High-level architecture"),
-    ("p", "The system has three tiers plus a set of external and local AI services. The client tier is a Next.js "
-          "web application, a Flutter mobile application, and an administration console that is part of the web "
-          "application under the /admin routes. The application tier is a FastAPI service that exposes a REST "
-          "API. The data tier is PostgreSQL for structured data, a vector store for embeddings, and file storage "
-          "for the original files and the parsed text."),
-    ("p", "Two design rules were kept throughout. The client never talks to the database, the vector store or "
-          "the model providers directly, so keys and filters stay on the server. And slow work (parsing, OCR, "
-          "transcription, embedding, plan and sheet generation) runs outside the request that triggered it, with "
-          "a status field the client can poll."),
+    ("p", "The system consists of three tiers and a set of external and local AI services. The client tier includes "
+          "a Next.js web application, a Flutter mobile application and an admin console (part of the web client, "
+          "under the /admin routes). The application tier is a FastAPI service that provides a REST API. The data "
+          "tier includes the PostgreSQL database, a vector store, and file storage for the original files and their "
+          "parsed text."),
+    ("p", "Two core principles were followed throughout development. Firstly, clients never communicate directly "
+          "with the database, the vector store or the model providers, so keys and filters stay on the server. "
+          "Secondly, slow background work (document parsing, OCR, transcription, embedding, and plan and sheet "
+          "generation) runs separately from the request that started it, and each job has a status field that "
+          "clients can check for progress."),
     ("h3", "4.3.2 System architecture diagram"),
-    ("p", "{fig:arch} shows the tiers and how they connect. Requests travel over HTTPS with a JWT bearer token. "
-          "The backend calls Groq (and Gemini as a fallback) for language-model work, and runs the embedding "
-          "model, the speech recogniser, the OCR engine and the text-to-speech voice inside its own process."),
+    ("p", "{fig:arch} shows the system tiers and how they connect. Communication uses HTTPS with a JWT bearer token. "
+          "For language-model work the backend calls Groq, or Gemini when Groq is unavailable. The embedding model, "
+          "speech recognition, OCR engine and text-to-speech voice all run inside the backend process."),
     ("fig", "arch", "fig_architecture.png", "High-level system architecture of EchoLearn", 6.25),
 
     ("h2", "4.4 Database design"),
     ("h3", "4.4.1 Tables overview"),
-    ("p", "The PostgreSQL schema has 33 tables, created through 19 Alembic migrations. {tbl:tables} describes "
-          "the main groups; the full set is visible in the entity relationship diagram at the end of the "
+    ("p", "The PostgreSQL database has 33 tables, created through 19 Alembic migrations. The main tables are shown "
+          "in {tbl:tables}, and the full set can be seen in the entity relationship diagram at the end of this "
           "chapter."),
     ("table", "tables", "Main database tables in EchoLearn",
      ["Table", "Purpose", "Key fields"],
      [
-         ["users", "Accounts, roles and plan assignment", "email, password_hash, is_verified, plan_id, "
-                                                          "custom_limits, is_blocked"],
+         ["users", "Users, roles and assigned plan", "email, password_hash, is_verified, plan_id, custom_limits, "
+                                                     "is_blocked"],
          ["plans", "Plan names, prices and limits", "slug, price_monthly, limits (JSON)"],
          ["documents", "Uploaded files and processing status", "filename, file_type, status, error_message, "
                                                               "page_count, file_size, summary, folder_id"],
-         ["document_folders / workspaces", "Organising documents", "name, user_id; workspace_documents links"],
+         ["document_folders / workspaces", "Grouping documents", "name, user_id; workspace_documents links"],
          ["chats / messages", "Conversations and their messages", "title, role, content, citations (JSON)"],
-         ["message_feedback", "One rating per user per answer", "message_id, user_id, rating, comment"],
-         ["quizzes / quiz_attempts", "Generated quizzes and scored attempts", "questions (JSON), answers, score"],
+         ["message_feedback", "A user's rating of an answer", "message_id, user_id, rating, comment"],
+         ["quizzes / quiz_attempts", "Generated quizzes and marked attempts", "questions (JSON), answers, score"],
          ["review_cards / review_card_states", "Flashcards and their SM-2 state", "ease_factor, interval_days, "
                                                                                  "repetitions, next_review_date"],
-         ["study_plans / study_sessions", "Exam plans and daily sessions", "exam_date, scheduled_date, "
-                                                                          "topic_title, status"],
-         ["tutor_sessions / tutor_turns", "Guided tutoring state and transcript", "plan, level, hint_level, "
-                                                                                 "verdict"],
-         ["revision_sheets", "Generated sheets and PDFs", "topics, content, pdf_path, content_hash"],
-         ["past_papers / practice_papers", "Exam structure and generated papers", "extracted_pattern, "
-                                                                                  "pattern_config, generated_content"],
-         ["usage_events, api_call_logs", "Quota accounting and provider call log", "event_type, provider, "
-                                                                                  "duration_ms, success"],
-         ["content_reports, admin_audit_logs", "Moderation and audit trail", "reason, status, action, target_id"],
+         ["study_plans / study_sessions", "Exam plans and daily study sessions", "exam_date, scheduled_date, "
+                                                                                "topic_title, status"],
+         ["tutor_sessions / tutor_turns", "Tutoring state and conversation", "plan, level, hint_level, verdict"],
+         ["revision_sheets", "Generated revision sheets and their PDFs", "topics, content, pdf_path, content_hash"],
+         ["past_papers / practice_papers", "Exam structures and generated papers", "extracted_pattern, "
+                                                                                  "pattern_config, "
+                                                                                  "generated_content"],
+         ["usage_events, api_call_logs", "Usage tracking and provider call log", "event_type, provider, "
+                                                                                "duration_ms, success"],
+         ["content_reports, admin_audit_logs", "Content moderation and audit trail", "reason, status, action, "
+                                                                                     "target_id"],
      ], [1.9, 2.1, 2.25]),
     ("h3", "4.4.2 Schema design decisions"),
-    ("p", "Questions of a quiz, the citations of a message and the limits of a plan are stored as JSON columns. "
-          "They are always read and written as a unit and never queried field by field, so a separate table for "
-          "each would add joins without adding value. Everything that is queried or constrained, such as who owns "
-          "a document or which flashcard is due today, is a normal column with a foreign key."),
-    ("p", "Plan limits are a JSON object on the plan, and a user can carry a custom_limits object that overrides "
-          "it key by key. A key set to null in the override means unlimited. All quota checks go through a single "
-          "function that merges the two, so an override cannot be bypassed by reading the plan directly. "
-          "Documents have a status (uploaded, parsing, embedded, ready, failed) and, when processing fails, an "
-          "error_message written for the user (for example a password-protected or damaged PDF), so that "
-          "failures are visible and can be retried."),
-    ("p", "Several tables carry a status that moves through fixed states: documents, practice papers, past "
-          "papers, revision sheets, voice-clone jobs, study plans and sessions, and moderation reports. These "
-          "transitions are enforced in code rather than left implicit. A study session can only move from "
-          "pending to completed or skipped, and only while its plan is active; finishing the last session "
-          "completes the plan; a moderation report can be resolved only once; and a document can be retried "
-          "only after it has failed. Because background jobs do not survive a server restart, every job that "
-          "is still in progress at start-up is marked failed with an explanation, so nothing waits forever."),
+    ("p", "The questions of a quiz, the citations of a message and the limits of a plan are stored as JSON. They "
+          "are always read and saved as a whole and are never queried field by field, so giving each its own table "
+          "would only add extra joins. Fields that are searched or constrained, such as who owns a document or "
+          "which flashcard is due for review, are ordinary columns with foreign keys."),
+    ("p", "Plan limits are stored as a JSON object, and a user can also have a custom_limits object that overrides "
+          "the plan's limits one key at a time; a null value means there is no limit. A single function merges the "
+          "two, so the override cannot be bypassed by reading the plan directly. Documents have a status "
+          "(uploaded, parsing, embedded, ready or failed). If processing fails, an error message written for the "
+          "user is stored (for example, a corrupt or password-protected PDF), so the problem is visible and the "
+          "document can be retried."),
+    ("p", "Several tables have a status that moves through a fixed series of states: documents, practice and past "
+          "papers, revision sheets, voice-cloning jobs, study plans and sessions, and moderation reports. These "
+          "transitions are enforced in code. A study session can only move from pending to completed or skipped, "
+          "and only while its plan is active; completing the last session completes the plan; a moderation report "
+          "can be resolved only once; and a document can only be retried after it has failed. Because background "
+          "jobs are lost when the server restarts, any job still in progress at start-up is marked as failed with "
+          "an explanatory note, so nothing is left waiting forever."),
 
     ("h2", "4.5 API design"),
     ("h3", "4.5.1 Endpoint groups"),
-    ("p", "The backend exposes 147 endpoints in 17 route groups plus a health check. Apart from the health "
-          "check and the sign-up, login, verification and password-reset routes under /auth, every endpoint "
-          "requires a bearer token. {tbl:api} lists the groups and a few typical endpoints; the full list is the "
-          "OpenAPI document that FastAPI publishes."),
+    ("p", "The backend provides 147 endpoints in 17 route groups, plus a health check. Apart from the health check "
+          "and the sign-up, login, verification and password-reset routes under /auth, every endpoint requires a "
+          "bearer token. {tbl:api} shows the main endpoint groups with examples; the full list is in the OpenAPI "
+          "document that FastAPI publishes."),
     ("table", "api", "Main API groups in EchoLearn",
      ["Group", "Endpoints", "Examples"],
      [
@@ -172,126 +183,126 @@ BLOCKS = [
          ["admin-*", "32", "GET /admin/users/, GET /admin/system/feedback, POST /admin/system/index-health"],
      ], [1.6, 0.9, 3.75]),
     ("h3", "4.5.2 Authentication and authorisation"),
-    ("p", "Login returns a short-lived access token (15 minutes) in the response body and sets a 7-day refresh "
-          "token as an httpOnly cookie. The cookie uses SameSite=None and Secure, because the web client and "
-          "the API are on different domains in the deployed setup. Protected routes read the bearer token, "
-          "check its signature and type, load the user and reject blocked accounts. Admin routes use a separate "
-          "dependency that also checks the admin flag. Login and verification-email requests are rate limited "
-          "per email address (5 attempts in 15 minutes) so that passwords cannot be guessed quickly. The login "
-          "error is the same whether the email or the password is wrong, so the endpoint does not reveal which "
-          "emails are registered. For the same reason, signing up with a registered address shows the usual "
-          "message on screen; the owner of the address receives an email instead (a fresh verification link "
-          "if the account is unverified, otherwise a sign-in reminder sent at most once every 15 minutes)."),
-    ("p", "Because access tokens are short-lived, the web client renews them in the background every 12 "
-          "minutes and when the browser tab becomes visible again. Every authenticated request, including the "
-          "streamed chat and tutor answers, file uploads and downloads, goes through one helper that renews an "
-          "expired token once and retries, so a long study session is not interrupted by an expired token."),
+    ("p", "After login, the server returns a short-lived access token (15 minutes) and sets a refresh token, valid "
+          "for 7 days, in an httpOnly cookie. The cookie is marked SameSite=None and Secure, because the web client "
+          "and the API run on different domains when deployed. Protected endpoints check the bearer token's "
+          "signature and type, load the user and deny access to blocked users. Admin endpoints use an additional "
+          "dependency that also checks the admin flag. Login and verification-email requests are rate limited to 5 "
+          "attempts per 15 minutes per email address to prevent rapid password guessing. The login endpoint gives "
+          "the same error message whether the email or the password is wrong, so it does not reveal which emails "
+          "are registered. Similarly, when someone signs up with an email that already has an account, the normal "
+          "on-screen message is shown, and the owner of the address receives an email instead: a new verification "
+          "link if the account is unverified, or otherwise a sign-in reminder sent no more than once every 15 "
+          "minutes."),
+    ("p", "Because access tokens are short-lived, the web client silently renews them every 12 minutes and whenever "
+          "the browser tab becomes visible again. All authenticated requests, including streamed chat and tutor "
+          "responses and uploads and downloads, go through one helper function that renews an expired token and "
+          "then retries the request, so long study sessions are not cut short by token expiry."),
 
     ("h2", "4.6 Frontend architecture"),
-    ("p", "The web client is a Next.js application with route groups: (auth) for sign-in pages, (chat) for the "
-          "main product screens, and admin for the console. It is written in TypeScript with Tailwind CSS. Every "
-          "signed-in screen shares one application shell: a dark navigation rail with labelled sections "
-          "(Dashboard, My Documents, AI Assistant, Document Reader, Tutor Mode, Quizzes, Study Plans, Practice "
-          "Papers, Revision Sheets, Analytics, Voice and Listening, Settings), the current plan and usage, and a "
-          "top bar with search, theme switch, notifications and the account menu. The dashboard brings the main "
-          "tasks onto one screen: recent documents, today's study plan, a reader and an AI assistant panel for "
-          "the selected document."),
+    ("p", "The web client is a Next.js application with three route groups: (auth), (chat) and admin. It is written "
+          "in TypeScript and styled with Tailwind CSS. All signed-in screens share one application shell. This "
+          "includes a dark sidebar with labelled sections (Dashboard, My Documents, AI Assistant, Document Reader, "
+          "Tutor Mode, Quizzes, Study Plans, Practice Papers, Revision Sheets, Analytics, Voice and Listening, "
+          "Settings), the user's plan and usage, and a top bar with search, theme switching, notifications and the "
+          "account menu. The dashboard brings the key functions together on one screen: recent documents, today's "
+          "study plan, the document reader and an AI assistant panel for the selected document."),
     ("h3", "4.6.1 Shared state management"),
-    ("p", "State is kept small. An authentication context holds the signed-in user and the in-memory access token; "
-          "a Zustand store keeps the chat list and the active selection; the rest is local component state. "
-          "There is no global cache layer. Requests go through one API helper that attaches the token and, when "
-          "a call returns 401, refreshes the token once and retries."),
+    ("p", "Shared state is kept to a minimum. An authentication context holds the signed-in user and the in-memory "
+          "access token, and a Zustand store keeps track of chats and the current selection. Beyond this, state is "
+          "local to each component, and there is no global cache. A single API helper function is used for all "
+          "requests: it adds the token and, if a 401 error is received, renews the token once and retries the "
+          "request."),
     ("h3", "4.6.2 Theming"),
-    ("p", "The visual design follows a written design system (DESIGN.md): a warm cream canvas instead of pure "
-          "white, warm near-black dark surfaces, a serif typeface (Source Serif 4) for headings and reading, Inter "
-          "for the interface, and a single coral accent reserved for primary actions. The palette is defined as "
-          "theme tokens, so both light and dark themes, handled by next-themes, come from one place and "
-          "components do not carry their own colour logic. Layouts change with the screen width: on a phone the "
-          "navigation becomes a drawer and panels stack; on a laptop the reader and assistant sit side by side; "
-          "on a wide monitor the dashboard uses three columns. Diagrams are rendered in the browser from Mermaid "
-          "text produced by the backend, and infographics from a small JSON description."),
+    ("p", "The visual style follows a written design system (DESIGN.md). A warm cream background is used instead of "
+          "pure white, with warm near-black colours for dark surfaces. A serif font (Source Serif 4) is used for "
+          "headings and reading, Inter for interface text, and a single coral accent is reserved for primary "
+          "actions. Colours are defined as theme tokens, so both the light and dark themes (managed by next-themes) "
+          "come from one source and components do not define their own colours. Screens are responsive: on a phone "
+          "the sidebar becomes a drawer and panels stack; on a laptop the document reader and AI assistant appear "
+          "side by side; and on a wide monitor the dashboard is split into three columns. Diagrams are drawn in the "
+          "browser from Mermaid code generated by the backend, and infographics from a short JSON description."),
     ("h3", "4.6.3 Document reader"),
-    ("p", "Text extracted from a PDF arrives one printed line at a time, with the chapter title repeated at the "
-          "top of each page and page numbers mixed in. Before display, the reader rebuilds each page: lines are "
-          "joined into paragraphs, words split by a hyphen at the end of a line are rejoined, headers that repeat "
-          "on many pages and bare page numbers are removed, short headline-like lines become headings (and are "
-          "listed as sections), and code is kept as a monospaced block with its line breaks. Search, highlights "
-          "and explanations all work on this rebuilt text. For PDFs an Original view shows the file itself."),
+    ("p", "Text extracted from a PDF comes out line by line, with the chapter heading repeated at the top of each "
+          "page and page numbers mixed in. The reader therefore rebuilds each page before showing it. Lines are "
+          "joined into paragraphs, words split across lines are rejoined, headings repeated on many pages and stray "
+          "page numbers are removed, short title-like lines are treated as headings and added to a section list, "
+          "and code is kept in a monospaced block with its line breaks preserved. Search, highlighting and "
+          "explanations all work on this rebuilt text. For PDFs, an Original view also shows the file itself."),
     ("h3", "4.6.4 Mobile client"),
-    ("p", "The Flutter application covers sign-in, documents, chat, study features and voice settings. It uses "
-          "the same REST API as the web client, a provider-based state layer and a small API client that stores "
-          "the token on the device. Admin features are web only."),
+    ("p", "The Flutter mobile client covers signing in, documents, chat, study features and voice settings. It uses "
+          "the same REST API as the web client, manages state with a provider-based layer, and has a small API "
+          "client that stores the token on the device. Admin features are available only in the web client."),
 
     ("h2", "4.7 AI pipelines"),
     ("h3", "4.7.1 Document ingestion pipeline"),
-    ("p", "{fig:ingest} shows what happens after an upload. The file is saved, a background task picks it up, "
-          "and the parser for its type extracts text and tables page by page. PDFs with a text layer are read "
-          "directly; if most pages have no text the file is treated as scanned and the pages are passed to the "
-          "OCR engine. Audio and video are transcribed with timestamps. The text is split into chunks of about "
-          "1,000 characters with 150 characters of overlap; each table is kept as one chunk so that its rows are "
-          "not separated. Each chunk is embedded into a 384-dimension vector and stored with the document, "
-          "page and owner. A summary and suggested questions are generated last, and a failure there does not "
-          "stop the document from being usable."),
+    ("p", "As shown in {fig:ingest}, after a file is uploaded it is stored and a background task is started. The "
+          "parser for that file type then extracts text and tables page by page. If a PDF already contains a text "
+          "layer, this is read directly; if most pages have no text, the file is treated as a scanned document and "
+          "passed to the OCR engine. Audio and video files are transcribed with timestamps. The text is then split "
+          "into chunks of about 1,000 characters with a 150-character overlap, and each table is kept as a single "
+          "chunk so that its rows stay together. Every chunk is embedded as a 384-dimensional vector and stored with "
+          "its document, page and owner. Finally, a summary and suggested questions are generated; if this last "
+          "step fails, the document can still be used."),
     ("fig", "ingest", "fig_ingestion.png", "Document ingestion pipeline", 6.25),
     ("h3", "4.7.2 Question-answering pipeline"),
-    ("p", "{fig:rag} shows how a question is answered. First a small model turns the question into a standalone "
-          "form (resolving words like \"it\" from the chat history) and proposes alternative phrasings. "
-          "Retrieval then combines three signals: vector search for each phrasing, a BM25 keyword search over "
-          "all chunks of the chat's documents, and a reference lookup that matches a cited number such as 240 "
-          "against the bracketed marker [240] in the text. The lists are merged with reciprocal rank fusion. "
-          "When a numbered item is found, the text that continues onto the next page is added, because such "
-          "items often cross a page break."),
-    ("p", "A relevance check follows. If the closest vector is already very near, the context is accepted; "
-          "otherwise a small model answers yes or no to \"could these excerpts answer the question?\". When "
-          "the user asked for a specific number or page and it was found, the check is skipped. If the context "
-          "is rejected, or the answer model replies that the information is not in the document, the system "
-          "says so and returns no citations. Otherwise the larger model writes the answer from the excerpts, "
-          "streams it, and two follow-up questions are suggested."),
+    ("p", "{fig:rag} shows the path from question to answer. A small model first rewrites the question into a "
+          "self-contained form (working out words such as \"it\" from the chat history) and suggests alternative "
+          "wordings. Retrieval then draws on three signals: a vector search for every wording, a BM25 keyword search "
+          "across all chunks of the chat's documents, and a reference lookup that matches a requested number such as "
+          "240 to the bracketed marker [240] in the text. The resulting lists are combined with reciprocal rank "
+          "fusion. When a numbered item is located, the text that runs on to the following page is appended, since "
+          "such items frequently straddle a page break."),
+    ("p", "Next comes a relevance check. If the nearest vector is already very close, the context is accepted; "
+          "otherwise a small model gives a yes-or-no verdict on whether the excerpts could answer the question. The "
+          "check is skipped when the user asked for a particular number or page and it was found. If the context is "
+          "rejected, or the answer model reports that the document does not contain the information, the system "
+          "says so and returns no citations. Otherwise the larger model composes the answer from the excerpts and "
+          "streams it, and two follow-up questions are proposed."),
     ("fig", "rag", "fig_rag.png", "Question-answering (RAG) pipeline", 6.25),
     ("h3", "4.7.3 Tutor mode"),
-    ("p", "The tutor works from a plan of concepts extracted from the selected documents once per session and "
-          "cached. For each concept it asks a question, grades the student's reply against the passages (not "
-          "against the model's general knowledge) and then moves along a hint ladder: level 0 is the question "
-          "alone, level 1 a nudge, level 2 a larger clue, level 3 a partial explanation with a blank, and level "
-          "4 the full explanation followed by a short check question. The \"Just tell me\" button always jumps "
-          "to level 4. A student turn needs at most two model calls, which keeps sessions cheap and inside the "
-          "provider's rate limit."),
+    ("p", "The tutor follows a plan of concepts drawn from the selected documents, built once per session and then "
+          "cached. For every concept it poses a question, grades the student's answer against the passages (rather "
+          "than the model's general knowledge) and climbs a hint ladder: level 0 is the bare question, level 1 a "
+          "gentle nudge, level 2 a bigger clue, level 3 a partial explanation with a gap to fill, and level 4 the "
+          "full explanation followed by a quick check question. The \"Just tell me\" button always goes straight to "
+          "level 4. Each student turn uses no more than two model calls, keeping sessions inexpensive and within "
+          "the provider's rate limit."),
     ("h3", "4.7.4 Generation of study material"),
-    ("p", "Revision sheets, practice papers and study plans are generated with map-reduce style pipelines so "
-          "that long documents never exceed the model's context. For revision sheets, small-model passes extract "
-          "candidate items (definitions, formulas, facts) from batches of chunks and each item is verified against "
-          "the chunk's text; the larger model then only picks and orders items by identifier and does not "
-          "rewrite them, so a fact on the sheet is always text that was extracted and verified. Practice papers "
-          "are generated section by section, every question is checked against the passage it cites, and "
-          "unsupported questions are discarded and regenerated; if a section cannot be filled with supported "
-          "questions the generation fails with a message instead of delivering an unverifiable paper. A study "
-          "plan is created in two steps: a preview that makes the one expensive model call and returns a "
-          "proposal, then a confirmation that schedules the sessions deterministically without calling the "
-          "model again."),
+    ("p", "Revision sheets, practice papers and study plans are built with map-reduce style pipelines, so long "
+          "documents never overflow the model's context. For a revision sheet, small-model passes pull candidate "
+          "items (definitions, formulas, facts) out of batches of chunks, and every item is verified against its "
+          "chunk's text; the larger model then only selects and orders items by identifier without rewriting them, "
+          "so every fact on the sheet is text that was extracted and checked. Practice papers are built one section "
+          "at a time; each question is checked against the passage it cites, and unsupported questions are thrown "
+          "out and regenerated. If a section cannot be filled with supported questions, generation stops with a "
+          "message rather than returning a paper that cannot be verified. Study plans are created in two stages: a "
+          "preview that makes the single expensive model call and returns a proposal, followed by a confirmation "
+          "that schedules the sessions deterministically with no further model call."),
 
     ("h3", "4.7.5 Explaining a selected passage"),
-    ("p", "When a reader selects text and asks for an explanation, the selection is first classified as a term, "
-          "a sentence, a passage, code or a formula, because each needs a different kind of explanation (a "
-          "meaning and an example for a term, a step-by-step reading for code, the role of each symbol for a "
-          "formula). The prompt then carries the text around the selection on its page and up to four related "
-          "passages from the same document found by the hybrid retriever, so a word is explained as the "
-          "document uses it rather than in isolation. All document text is wrapped as data and the model is "
-          "told never to follow instructions inside it. The model returns a simple explanation, key points, an "
-          "example, difficult terms and suggested follow-up questions as JSON, which is validated before it is "
-          "shown. Follow-up questions use the same context. Only text is sent: images inside documents are not "
-          "passed to a vision model, and the interface does not claim otherwise."),
+    ("p", "When a reader highlights text and asks for an explanation, the selection is first classified as a term, a "
+          "sentence, a passage, code or a formula, since each calls for a different style of explanation (meaning "
+          "and example for a term, a line-by-line walkthrough for code, the role of each symbol for a formula). The "
+          "prompt then includes the text surrounding the selection on its page and up to four related passages from "
+          "the same document located by the hybrid retriever, so a word is explained the way the document uses it "
+          "rather than in isolation. All document text is enclosed as data, and the model is instructed never to "
+          "obey instructions found inside it. The model returns a plain explanation, key points, an example, hard "
+          "terms and suggested follow-up questions as JSON, which is validated before display. Follow-up questions "
+          "reuse the same context. Only text is sent: images within documents are not given to a vision model, and "
+          "the interface does not suggest otherwise."),
 
     ("h2", "4.8 Use case diagram"),
-    ("p", "{fig:usecase} shows the two actors. A student uses the document, study and voice features; an "
-          "administrator additionally manages users, plans, moderation and platform settings. The administrator "
-          "role extends the student role, so an administrator can also use every student feature."),
+    ("p", "{fig:usecase} presents the two actors. A student uses the document, study and voice features, while an "
+          "administrator can also manage users, plans, moderation and platform settings. Because the administrator "
+          "role extends the student role, an administrator has access to every student feature as well."),
     ("fig", "usecase", "fig_usecases.png", "Use case diagram for EchoLearn", 4.6),
 
     ("h2", "4.9 Entity relationship diagram"),
-    ("p", "{fig:er} shows the core tables and their relationships. The users table is the hub: nearly every "
-          "other table carries a user_id foreign key, drawn once as a bus line to keep the diagram readable. A "
-          "document belongs to at most one folder and can be attached to many chats and workspaces through "
-          "link tables. A quiz has many attempts, a flashcard has one scheduling state, a study plan has many "
-          "sessions and a tutor session has many turns."),
+    ("p", "{fig:er} presents the core tables and how they relate. The users table sits at the centre: almost every "
+          "other table holds a user_id foreign key, drawn once as a shared bus line so the diagram stays readable. A "
+          "document belongs to no more than one folder and can be linked to many chats and workspaces through link "
+          "tables. A quiz has many attempts, a flashcard has a single scheduling state, a study plan has many "
+          "sessions, and a tutor session has many turns."),
     ("fig", "er", "fig_er.png", "Entity relationship diagram of the main EchoLearn tables", 6.25),
 ]
