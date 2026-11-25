@@ -42,6 +42,12 @@ export default function ReadableText({
               {body}
             </h3>
           );
+        if (b.kind === "list")
+          return (
+            <p key={bi} className="whitespace-pre-line pl-1 font-serif leading-[1.9] text-neutral-800 dark:text-neutral-200">
+              {body}
+            </p>
+          );
         if (b.kind === "code")
           return (
             <pre

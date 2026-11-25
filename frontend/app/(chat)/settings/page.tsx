@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Trash2, Upload, Loader2, Check } from "lucide-react";
-import { clearClonedAudioCache } from "@/components/ListenButton";
-import { api, ApiError, authFetch } from "@/lib/api";
+import { ArrowLeft, Check } from "lucide-react";
+import { api } from "@/lib/api";
 import { useSpeech } from "@/lib/speech-context";
 import { useChatStore } from "@/lib/chat-store";
 import { AppLanguage, ReviewSettingsResponse } from "@/lib/types";
-import VoiceSampleRecorder, { MAX_SAMPLE_SECONDS, MIN_SAMPLE_SECONDS } from "@/components/VoiceSampleRecorder";
+import { MAX_SAMPLE_SECONDS, MIN_SAMPLE_SECONDS } from "@/components/VoiceSampleRecorder";
+import MyVoices, { MAX_VOICES } from "@/components/voice/MyVoices";
 
 
 interface MyUsageResponse {
@@ -18,16 +18,12 @@ interface MyUsageResponse {
 
 export default function SettingsPage() {
   const router = useRouter();
-  const { refreshVoiceSample, browserVoices, browserVoiceURI, setBrowserVoiceURI, serverVoiceAvailable } =
-    useSpeech();
+  const { myVoices, browserVoices, browserVoiceURI, setBrowserVoiceURI, serverVoiceAvailable } = useSpeech();
   const [usage, setUsage] = useState<MyUsageResponse | null>(null);
-  const [hasSample, setHasSample] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [replacing, setReplacing] = useState(false);
-  const [deletingSample, setDeletingSample] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [cloneAvailable, setCloneAvailable] = useState(true);
+  const [cloneDetail, setCloneDetail] = useState<string | null>(null);
   const [pregenerate, setPregenerate] = useState(false);
 
   const preferredLanguage = useChatStore((s) => s.preferredLanguage);
@@ -45,9 +41,7 @@ export default function SettingsPage() {
       .get<MyUsageResponse>("/users/me/usage", { auth: true })
       .then((data) => {
         setUsage(data);
-        setHasSample(data.has_voice_sample);
         if (data.has_voice_sample) {
-          void loadPreview();
           api
             .get<{ pregenerate: boolean }>("/voice/sample", { auth: true })
             .then((r) => setPregenerate(r.pregenerate))
@@ -58,25 +52,14 @@ export default function SettingsPage() {
       .finally(() => setLoading(false));
   }
 
-  async function loadPreview() {
-    try {
-      const res = await authFetch("/voice/sample/audio");
-      if (!res.ok) return;
-      const url = URL.createObjectURL(await res.blob());
-      setPreviewUrl((old) => {
-        if (old) URL.revokeObjectURL(old);
-        return url;
-      });
-    } catch {
-      // preview is a convenience; ignore
-    }
-  }
-
   useEffect(() => {
     loadUsage();
     api
-      .get<{ available: boolean }>("/voice/clone-availability", { auth: true })
-      .then((r) => setCloneAvailable(r.available))
+      .get<{ available: boolean; detail: string | null }>("/voice/clone-availability", { auth: true })
+      .then((r) => {
+        setCloneAvailable(r.available);
+        setCloneDetail(r.detail);
+      })
       .catch(() => {});
     api
       .get<ReviewSettingsResponse>("/review/settings", { auth: true })
@@ -118,33 +101,6 @@ export default function SettingsPage() {
   const cloneQuota = usage?.quotas.find((q) => q.key === "voice_clone_uses_per_day");
   const cloningLocked = cloneQuota ? cloneQuota.limit === 0 : false;
 
-  /** Called by VoiceSampleRecorder with a validated WAV after the user ticked the consent box. */
-  async function uploadSample(wav: Blob) {
-    setError(null);
-    const formData = new FormData();
-    formData.append("file", new File([wav], "voice_sample.wav", { type: "audio/wav" }));
-    formData.append("consent", "true");
-    let res: Response;
-    try {
-      res = await authFetch("/voice/upload-sample", { method: "POST", body: formData });
-    } catch {
-      throw new Error("Couldn't reach the server. Check your connection and try again.");
-    }
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      throw new ApiError(res.status, data.detail || "Upload failed. Please try again.");
-    }
-    setPreviewUrl((old) => {
-      if (old) URL.revokeObjectURL(old);
-      return URL.createObjectURL(wav);
-    });
-    setHasSample(true);
-    setReplacing(false);
-    clearClonedAudioCache();
-    loadUsage();
-    refreshVoiceSample();
-  }
-
   async function togglePregenerate() {
     const next = !pregenerate;
     setPregenerate(next);
@@ -153,24 +109,6 @@ export default function SettingsPage() {
     } catch {
       setPregenerate(!next);
       setError("Couldn't save that setting. Please try again.");
-    }
-  }
-
-  async function deleteSample() {
-    setDeletingSample(true);
-    try {
-      await api.delete("/voice/sample", { auth: true });
-      setHasSample(false);
-      clearClonedAudioCache();
-      setPreviewUrl((old) => {
-        if (old) URL.revokeObjectURL(old);
-        return null;
-      });
-      refreshVoiceSample();
-    } catch {
-      setError("Couldn't delete your sample. Please try again.");
-    } finally {
-      setDeletingSample(false);
     }
   }
 
@@ -220,11 +158,11 @@ export default function SettingsPage() {
           </section>
 
           <section className="rounded-2xl border border-neutral-200 dark:border-neutral-800 p-6 relative">
-            <h2 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 mb-1">Voice Cloning</h2>
+            <h2 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 mb-1">My Voices</h2>
             <p className="text-xs text-neutral-500 dark:text-neutral-400 mb-5">
-              Record or upload a short ({MIN_SAMPLE_SECONDS}-{MAX_SAMPLE_SECONDS} second) clip of your voice. Answers
-              can then be read back in it instead of the default voice. Only use your own voice, or one you have
-              permission to use.
+              Save up to {MAX_VOICES} voices, each a short ({MIN_SAMPLE_SECONDS}-{MAX_SAMPLE_SECONDS} second) recording
+              or upload, and choose which one reads your answers. You can also switch voice under any answer in chat.
+              Only use your own voice, or one you have permission to use.
             </p>
 
             {cloningLocked && (
@@ -243,53 +181,30 @@ export default function SettingsPage() {
               <div className={cloningLocked ? "opacity-40 pointer-events-none select-none" : ""}>
                 {!cloneAvailable && (
                   <p className="text-xs text-amber-600 dark:text-amber-400 mb-3">
-                    Voice cloning isn&apos;t set up on this server yet, so &quot;My Voice&quot; is unavailable. You can
-                    still save a sample.
+                    {cloneDetail && !/set up/i.test(cloneDetail)
+                      ? "\"My Voice\" is temporarily unavailable, so answers use the standard voice for now. Your voices are kept; try again later."
+                      : "Voice cloning isn't set up on this server yet, so \"My Voice\" is unavailable. You can still save voices."}
                   </p>
                 )}
-                {hasSample && !replacing ? (
-                  <div className="space-y-3">
-                    <p className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
-                      Voice sample saved.
-                    </p>
-                    {previewUrl && <audio controls src={previewUrl} className="w-full h-9" />}
-                    <label className="flex items-start gap-3 cursor-pointer rounded-xl border border-neutral-200 dark:border-neutral-800 p-3">
-                      <input
-                        type="checkbox"
-                        checked={pregenerate}
-                        onChange={togglePregenerate}
-                        className="mt-0.5 h-4 w-4 accent-neutral-900 dark:accent-neutral-100"
-                      />
-                      <span>
-                        <span className="block text-xs font-medium text-neutral-900 dark:text-neutral-100">
-                          Pre-generate my voice for new answers
-                        </span>
-                        <span className="block text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-                          Clones each new reply in the background so Listen is usually instant. Uses server CPU and
-                          counts toward your daily voice-clone limit even for answers you never play.
-                        </span>
+                <MyVoices />
+                {myVoices.length > 0 && (
+                  <label className="mt-3 flex items-start gap-3 cursor-pointer rounded-xl border border-neutral-200 dark:border-neutral-800 p-3">
+                    <input
+                      type="checkbox"
+                      checked={pregenerate}
+                      onChange={togglePregenerate}
+                      className="mt-0.5 h-4 w-4 accent-neutral-900 dark:accent-neutral-100"
+                    />
+                    <span>
+                      <span className="block text-xs font-medium text-neutral-900 dark:text-neutral-100">
+                        Pre-generate my voice for new answers
                       </span>
-                    </label>
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => setReplacing(true)}
-                        className="flex items-center gap-1.5 text-xs font-medium border border-neutral-300 dark:border-neutral-700 rounded-lg px-3 py-1.5 hover:bg-neutral-50 dark:hover:bg-neutral-800"
-                      >
-                        <Upload className="h-3.5 w-3.5" />
-                        Replace
-                      </button>
-                      <button
-                        onClick={deleteSample}
-                        disabled={deletingSample}
-                        className="flex items-center gap-1.5 text-xs font-medium text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5 hover:bg-red-50 dark:hover:bg-red-950/30 disabled:opacity-60"
-                      >
-                        {deletingSample ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
-                        {deletingSample ? "Deleting…" : "Delete"}
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <VoiceSampleRecorder onSubmit={uploadSample} onCancel={hasSample ? () => setReplacing(false) : undefined} />
+                      <span className="block text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+                        Reads each new reply in your selected voice in the background so Listen is usually instant.
+                        Counts toward your daily voice-clone limit even for answers you never play.
+                      </span>
+                    </span>
+                  </label>
                 )}
 
                 {error && <p className="text-xs text-red-600 dark:text-red-400 mt-3">{error}</p>}

@@ -96,6 +96,16 @@ def download_file(key: str, local_path: Path) -> bool:
         return False
 
 
+def delete_file(key: str) -> None:
+    """Best-effort: delete one object. Never raises."""
+    if not enabled():
+        return
+    try:
+        _get_client().delete_object(Bucket=settings.R2_BUCKET, Key=key)
+    except Exception:
+        logger.exception("R2 delete failed for %s", key)
+
+
 def delete_prefix(prefix: str) -> None:
     """Best-effort: delete every object under `prefix` (mirrors delete_document_files)."""
     if not enabled():

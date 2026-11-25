@@ -10,7 +10,6 @@ successful (valid, non-silent WAV saved), in the same transaction that marks the
 done. Quota is still enforced at request time in clone_routes.py by counting
 queued/processing jobs as pending, so users can't queue unlimited work.
 """
-import hashlib
 import io
 import logging
 import time
@@ -24,22 +23,16 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.database import SessionLocal
 from app.documents.object_storage import download_file, upload_file
-from app.models import User, UsageEvent, VoiceCloneJob, VoiceCloneJobStatus
+from app.models import User, UsageEvent, VoiceCloneJob, VoiceCloneJobStatus, VoiceSample
+from app.voice.samples import read_voice
 from app.voice.clone_model import (
     CloneFailedError,
     CloneUnavailableError,
-    create_fish_voice_model,
-    synthesize_via_fish,
+    synthesize_with_reference,
     worker_setup_problem,
 )
 
 logger = logging.getLogger(__name__)
-
-
-def sample_path(user_id: uuid.UUID) -> Path:
-    path = Path(settings.STORAGE_PATH) / str(user_id)
-    path.mkdir(parents=True, exist_ok=True)
-    return path / "voice_sample.wav"
 
 
 def output_path(user_id: uuid.UUID, job_id: uuid.UUID) -> Path:
@@ -120,30 +113,24 @@ def process_clone_job(job_id: uuid.UUID, text: str) -> None:
             if not user:
                 _fail(db, job, "Your account could not be found.")
                 return
-            if user.cloned_voice_sample_hash != job.reference_audio_hash:
-                _fail(db, job, "Your voice sample changed while this was queued. Please try again.")
+            # The job is tied to one saved voice through its audio hash.
+            voice = (
+                db.query(VoiceSample)
+                .filter(VoiceSample.user_id == user.id, VoiceSample.sample_hash == job.reference_audio_hash)
+                .first()
+            )
+            if not voice:
+                _fail(db, job, "This voice was deleted or changed while the reading was queued. Please try again.")
                 return
 
             started = time.perf_counter()
-            # Reuse the cached Fish Audio voice model for this sample if one already exists
-            # (cleared to None whenever the sample is replaced/deleted — see clone_routes.py).
-            # Fish Audio keeps the model on its own servers, so this doesn't depend on the
-            # local reference WAV still being on disk — Render's filesystem is ephemeral and
-            # wipes it on every restart/idle-spindown, well before the Fish model expires.
-            reference_id = user.fish_voice_model_id
-            if not reference_id:
-                ref_file = sample_path(job.user_id)
-                if not ref_file.is_file():
-                    _fail(db, job, "Your voice sample is missing. Please upload it again in Settings.")
-                    return
-                ref_bytes = ref_file.read_bytes()
-                if hashlib.sha256(ref_bytes).hexdigest() != job.reference_audio_hash:
-                    _fail(db, job, "Your voice sample changed while this was queued. Please try again.")
-                    return
-                reference_id = create_fish_voice_model(ref_bytes)
-                user.fish_voice_model_id = reference_id
-                db.commit()
-            audio_bytes = synthesize_via_fish(text, reference_id)
+            # The sample is sent along with the request and cloned on the fly, which works on a
+            # free Fish Audio account (its model-creation limit is 0) and stores nothing there.
+            ref_bytes = read_voice(voice)
+            if ref_bytes is None:
+                _fail(db, job, "This voice's audio is missing. Please add it again in Settings.")
+                return
+            audio_bytes = synthesize_with_reference(text, ref_bytes)
             elapsed_ms = (time.perf_counter() - started) * 1000
 
             try:

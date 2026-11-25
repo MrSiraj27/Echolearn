@@ -15,6 +15,7 @@ from app.models.admin import AdminAuditLog, ContentReport, APICallLog, SystemCon
 from app.models.plan import Plan
 from app.models.usage_event import UsageEvent, RateLimitViolation
 from app.models.voice_clone_job import VoiceCloneJob, VoiceCloneJobStatus
+from app.models.voice_sample import VoiceSample
 from app.models.practice import (
     PastPaper,
     PastPaperAnalysisStatus,
@@ -34,6 +35,7 @@ from app.models.study import (
 )
 
 __all__ = [
+    "VoiceSample",
     "PastPaper",
     "PastPaperAnalysisStatus",
     "PracticePaper",

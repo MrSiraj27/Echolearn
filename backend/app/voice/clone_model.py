@@ -18,6 +18,7 @@ import threading
 import time
 
 import httpx
+import ormsgpack
 
 from app.core.config import settings
 
@@ -149,6 +150,22 @@ def create_fish_voice_model(reference_wav: bytes) -> str:
     return resp.json()["_id"]
 
 
+def delete_fish_voice_model(reference_id: str | None) -> None:
+    """Best-effort removal of a voice model the user no longer has (sample replaced or deleted).
+    Without this every new sample leaves an orphan on the Fish Audio account, and a free account
+    stops accepting new models once it reaches its limit."""
+    if not reference_id or not settings.FISH_AUDIO_API_KEY:
+        return
+    try:
+        resp = httpx.delete(
+            f"{FISH_API_BASE}/model/{reference_id}", headers=_headers(), timeout=httpx.Timeout(20.0, connect=10.0)
+        )
+        if resp.status_code not in (200, 204, 404):
+            logger.warning("Could not delete Fish Audio model %s (%s): %s", reference_id, resp.status_code, resp.text[:200])
+    except httpx.HTTPError as exc:
+        logger.warning("Could not delete Fish Audio model %s (%s)", reference_id, type(exc).__name__)
+
+
 def synthesize_via_fish(text: str, reference_id: str) -> bytes:
     """WAV bytes of `text` spoken in the voice identified by `reference_id`."""
     try:
@@ -156,6 +173,29 @@ def synthesize_via_fish(text: str, reference_id: str) -> bytes:
             f"{FISH_API_BASE}/v1/tts",
             headers=_headers({"model": FISH_MODEL_HEADER, "Content-Type": "application/json"}),
             json={"text": text, "reference_id": reference_id, "format": "wav"},
+            timeout=httpx.Timeout(120.0, connect=10.0),
+        )
+    except httpx.HTTPError as exc:
+        raise CloneUnavailableError(f"Could not reach Fish Audio ({type(exc).__name__}).") from exc
+    _raise_for_response(resp, "speech synthesis")
+    return resp.content
+
+
+def synthesize_with_reference(text: str, reference_wav: bytes) -> bytes:
+    """WAV bytes of `text` spoken in the voice of `reference_wav`, cloned on the fly.
+
+    The sample travels with each request instead of being saved as a voice model first. Saved
+    models need API credit (a free account's model-creation limit is 0), while this works on a
+    free account, and it leaves nothing behind on the Fish Audio account. The body is msgpack
+    because the reference audio is binary."""
+    body = ormsgpack.packb(
+        {"text": text, "format": "wav", "references": [{"audio": reference_wav, "text": ""}]}
+    )
+    try:
+        resp = httpx.post(
+            f"{FISH_API_BASE}/v1/tts",
+            headers=_headers({"model": FISH_MODEL_HEADER, "Content-Type": "application/msgpack"}),
+            content=body,
             timeout=httpx.Timeout(120.0, connect=10.0),
         )
     except httpx.HTTPError as exc:

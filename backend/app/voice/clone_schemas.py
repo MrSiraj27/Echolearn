@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from pydantic import BaseModel
 
 TEXT_HARD_CAP = 800
@@ -5,6 +7,8 @@ TEXT_HARD_CAP = 800
 
 class CloneRequestBody(BaseModel):
     message_id: str
+    # A specific saved voice for this reading; the user's selected voice when omitted.
+    voice_sample_id: str | None = None
 
 
 class CloneRequestResponse(BaseModel):
@@ -27,3 +31,16 @@ class PregenerateBody(BaseModel):
 class SampleInfoResponse(BaseModel):
     has_sample: bool
     pregenerate: bool = False
+
+
+class VoiceSampleOut(BaseModel):
+    id: str
+    name: str
+    duration_seconds: float | None = None
+    created_at: datetime | None = None
+    is_active: bool = False
+
+
+class VoiceSampleUpdate(BaseModel):
+    name: str | None = None
+    active: bool | None = None

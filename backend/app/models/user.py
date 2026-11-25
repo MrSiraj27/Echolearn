@@ -35,8 +35,12 @@ class User(Base):
     plan_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("plans.id"), nullable=True)
     custom_limits: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
-    # Voice cloning (Prompt 28). Set once a reference sample is uploaded; cleared on delete.
+    # Voice cloning (Prompt 28). Hash of the selected voice sample; None when the user has none.
     cloned_voice_sample_hash: Mapped[str | None] = mapped_column(String, nullable=True)
+    # The saved voice (voice_samples row) that "My Voice" reads with by default.
+    active_voice_sample_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("voice_samples.id", ondelete="SET NULL", use_alter=True), nullable=True
+    )
     # Fish Audio voice model id created from the current sample — cached so repeated
     # clone requests reuse it instead of re-uploading the reference clip every time.
     # Cleared (set back to None) whenever the sample is replaced or deleted.

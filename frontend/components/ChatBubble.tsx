@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import { normalizeMath, rehypePlugins, remarkPlugins } from "@/lib/markdown";
 import { motion, AnimatePresence } from "framer-motion";
 import { Copy, Check, RotateCcw, BookOpen, Sparkles, BookmarkPlus, BookmarkCheck, Loader2, GraduationCap, Languages } from "lucide-react";
 import { AppLanguage, ChatMessage, ExplainLanguage, ExplainMode } from "@/lib/types";
@@ -351,7 +351,7 @@ export default function ChatBubble({
             onMouseUp={handleMouseUp}
             className="prose prose-sm dark:prose-invert prose-neutral max-w-none break-words text-neutral-800 dark:text-neutral-200 leading-relaxed [&_pre]:bg-neutral-900 [&_pre]:text-neutral-50 dark:[&_pre]:bg-neutral-950 [&_pre]:rounded-lg [&_pre]:p-3 [&_pre]:overflow-x-auto [&_code]:text-[13px] selection:bg-amber-200/60 dark:selection:bg-amber-400/30"
           >
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
+            <ReactMarkdown remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins}>{normalizeMath(message.content)}</ReactMarkdown>
           </div>
         ) : (
           <div>

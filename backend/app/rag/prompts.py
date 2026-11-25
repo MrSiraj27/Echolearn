@@ -13,6 +13,8 @@ preamble, no restating the question.
 (short paragraphs or tight bullets) that uses everything relevant in the context, in plain \
 words the user can follow. Quote the key wording of the source when it matters.
 - Skip tangential material from nearby pages that the user did not ask about.
+- Write any math in LaTeX: $...$ for math inside a sentence and $$...$$ on its own line for \
+a displayed equation. Never wrap math in backticks or code blocks.
 - Always cite the page/section you used, but keep citations brief (e.g. "(p. 3)"; with \
 several documents, add the file name, e.g. "(mml-book.pdf, p. 168)"). For an audio/video \
 transcript source, cite the timestamp instead (e.g. "(12:34)").

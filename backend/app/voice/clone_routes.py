@@ -14,13 +14,12 @@ from app.core.database import get_db
 from app.core.limits import get_effective_limits
 from app.core.security import get_current_user
 from app.core.usage import enforce_quota
-from app.documents.storage import sanitize_filename
-from app.models import Chat, Message, User, VoiceCloneJob, VoiceCloneJobStatus
-from app.voice.clone_background import ensure_clone_audio_local, process_clone_job, sample_path
+from app.models import Chat, Message, User, VoiceCloneJob, VoiceCloneJobStatus, VoiceSample
+from app.voice import samples
+from app.voice.clone_background import ensure_clone_audio_local, process_clone_job
 from app.voice.clone_model import (
-    CloneFailedError,
     CloneUnavailableError,
-    create_fish_voice_model,
+    delete_fish_voice_model,
     prepare_worker,
     worker_setup_problem,
 )
@@ -31,6 +30,8 @@ from app.voice.clone_schemas import (
     CloneStatusResponse,
     PregenerateBody,
     SampleInfoResponse,
+    VoiceSampleOut,
+    VoiceSampleUpdate,
 )
 from app.voice.text_cleanup import clean_text_for_speech
 
@@ -61,24 +62,18 @@ def _wav_info(content: bytes) -> tuple[float, int, int]:
         raise ValueError(str(exc)) from exc
 
 
-@router.post("/upload-sample")
-async def upload_sample(
-    file: UploadFile,
-    consent: bool = Form(False),
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
+CONSENT_REQUIRED = "Please confirm this is your own voice, or that you have the speaker's permission to clone it."
+
+
+async def _read_valid_sample(file: UploadFile, consent: bool) -> tuple[bytes, float]:
+    """The uploaded WAV and its length, after the consent and format checks."""
     # The client must send consent=true after the user confirms the voice is their own (or
     # that they have the speaker's explicit permission). Checked here, not just in the UI.
     if not consent:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Please confirm this is your own voice, or that you have the speaker's permission to clone it.",
-        )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=CONSENT_REQUIRED)
     content = await file.read()
     if len(content) > MAX_SAMPLE_UPLOAD_MB * 1024 * 1024:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Sample must be under {MAX_SAMPLE_UPLOAD_MB}MB.")
-
     try:
         duration, _rate, _channels = _wav_info(content)
     except ValueError:
@@ -91,36 +86,126 @@ async def upload_sample(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Reference audio must be between {MIN_SAMPLE_SECONDS} and {MAX_SAMPLE_SECONDS} seconds long (got {duration:.1f}s).",
         )
+    return content, duration
 
-    safe_name = sanitize_filename(file.filename or "voice_sample.wav")
-    sample_path(current_user.id).write_bytes(content)
 
-    current_user.cloned_voice_sample_hash = hashlib.sha256(content).hexdigest()
-    current_user.fish_voice_model_id = None  # sample changed — clear the old model either way
-    db.commit()
-
-    # Clone the voice right now, once, so every later "Listen" click is just a fast TTS
-    # call — not silently re-cloning per message. Best-effort: if Fish Audio has a
-    # hiccup here, clone_background.py still creates the model lazily on first use.
-    try:
-        if worker_setup_problem():
-            raise CloneUnavailableError("voice cloning paused or not configured; model will be created on first use")
-        current_user.fish_voice_model_id = create_fish_voice_model(content)
+def _forget_saved_model(db: Session, user: User) -> None:
+    """A voice model saved on Fish Audio by older versions belongs to the old single sample."""
+    old_model_id = user.fish_voice_model_id
+    if old_model_id:
+        user.fish_voice_model_id = None
         db.commit()
-    except (CloneUnavailableError, CloneFailedError) as exc:
-        logger.warning(
-            "Could not eagerly create the Fish Audio voice model for user %s (%s); will retry on first use.",
-            current_user.id, exc,
-        )
+        delete_fish_voice_model(old_model_id)
 
-    logger.info("Voice sample uploaded for user %s (file %s, %.1fs)", current_user.id, safe_name, duration)
+
+def _voice_out(sample: VoiceSample, user: User) -> VoiceSampleOut:
+    return VoiceSampleOut(
+        id=str(sample.id),
+        name=sample.name,
+        duration_seconds=sample.duration_seconds,
+        created_at=sample.created_at,
+        is_active=user.active_voice_sample_id == sample.id,
+    )
+
+
+def _owned_voice(db: Session, user: User, sample_id: str) -> VoiceSample:
+    sample = samples.get_voice(db, user, sample_id)
+    if not sample:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Voice not found.")
+    return sample
+
+
+# ---------------------------------------------------------------- saved voices (several per user)
+
+
+@router.get("/samples", response_model=list[VoiceSampleOut])
+def list_voice_samples(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return [_voice_out(s, current_user) for s in samples.list_voices(db, current_user)]
+
+
+@router.post("/samples", response_model=VoiceSampleOut, status_code=status.HTTP_201_CREATED)
+async def add_voice_sample(
+    file: UploadFile,
+    name: str = Form(""),
+    consent: bool = Form(False),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    content, duration = await _read_valid_sample(file, consent)
+    if len(samples.list_voices(db, current_user)) >= samples.MAX_VOICES_PER_USER:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"You can keep up to {samples.MAX_VOICES_PER_USER} voices. Delete one to add another.",
+        )
+    sample = samples.add_voice(db, current_user, content, name, duration)
+    logger.info("Voice %s added for user %s (%.1fs)", sample.id, current_user.id, duration)
+    return _voice_out(sample, current_user)
+
+
+@router.patch("/samples/{sample_id}", response_model=VoiceSampleOut)
+def update_voice_sample(
+    sample_id: str,
+    payload: VoiceSampleUpdate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    sample = _owned_voice(db, current_user, sample_id)
+    if payload.name is not None:
+        name = payload.name.strip()
+        if not name:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Give the voice a name.")
+        sample.name = name[:60]
+    if payload.active:
+        samples.set_active(current_user, sample)
+    db.commit()
+    db.refresh(sample)
+    return _voice_out(sample, current_user)
+
+
+@router.delete("/samples/{sample_id}")
+def delete_voice_sample(
+    sample_id: str, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    samples.delete_voice(db, current_user, _owned_voice(db, current_user, sample_id))
+    return {"deleted": True, "has_sample": bool(current_user.active_voice_sample_id)}
+
+
+@router.get("/samples/{sample_id}/audio")
+def voice_sample_audio(
+    sample_id: str, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    content = samples.read_voice(_owned_voice(db, current_user, sample_id))
+    if content is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="This voice's audio is missing.")
+    return Response(content=content, media_type="audio/wav", headers={"Cache-Control": "private, no-store"})
+
+
+# ---------------------------------------------------------------- single-sample endpoints
+# Kept for the mobile app: they act on the selected voice.
+
+
+@router.post("/upload-sample")
+async def upload_sample(
+    file: UploadFile,
+    consent: bool = Form(False),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    content, duration = await _read_valid_sample(file, consent)
+    _forget_saved_model(db, current_user)
+    active = samples.active_voice(db, current_user)
+    if active:
+        samples.replace_voice_audio(db, active, current_user, content, duration)
+    else:
+        samples.add_voice(db, current_user, content, samples.DEFAULT_VOICE_NAME, duration)
+    logger.info("Voice sample uploaded for user %s (%.1fs)", current_user.id, duration)
     return {"has_sample": True}
 
 
 @router.get("/sample", response_model=SampleInfoResponse)
-def get_sample_info(current_user: User = Depends(get_current_user)):
+def get_sample_info(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     return SampleInfoResponse(
-        has_sample=bool(current_user.cloned_voice_sample_hash), pregenerate=bool(current_user.voice_pregenerate)
+        has_sample=samples.active_voice(db, current_user) is not None, pregenerate=bool(current_user.voice_pregenerate)
     )
 
 
@@ -136,23 +221,22 @@ def set_pregenerate(
 
 
 @router.get("/sample/audio")
-def get_sample_audio(current_user: User = Depends(get_current_user)):
-    """The caller's own stored sample, for the Settings preview player."""
-    path = sample_path(current_user.id)
-    if not current_user.cloned_voice_sample_hash or not path.is_file():
+def get_sample_audio(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """The caller's selected voice, for the Settings preview player."""
+    active = samples.active_voice(db, current_user)
+    content = samples.read_voice(active) if active else None
+    if content is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No voice sample uploaded.")
-    return Response(content=path.read_bytes(), media_type="audio/wav", headers={"Cache-Control": "private, no-store"})
+    return Response(content=content, media_type="audio/wav", headers={"Cache-Control": "private, no-store"})
 
 
 @router.delete("/sample")
 def delete_sample(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    path = sample_path(current_user.id)
-    if path.exists():
-        path.unlink()
-    current_user.cloned_voice_sample_hash = None
-    current_user.fish_voice_model_id = None
-    db.commit()
-    return {"has_sample": False}
+    _forget_saved_model(db, current_user)
+    active = samples.active_voice(db, current_user)
+    if active:
+        samples.delete_voice(db, current_user, active)
+    return {"has_sample": bool(current_user.active_voice_sample_id)}
 
 
 def _pending_jobs_query(db: Session, user: User):
@@ -171,7 +255,7 @@ def clone_request(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    return enqueue_clone(db, current_user, payload.message_id, background_tasks.add_task)
+    return enqueue_clone(db, current_user, payload.message_id, background_tasks.add_task, payload.voice_sample_id)
 
 
 def pregenerate_clone(user_id: uuid.UUID, message_id: uuid.UUID) -> None:
@@ -195,9 +279,15 @@ def pregenerate_clone(user_id: uuid.UUID, message_id: uuid.UUID) -> None:
         db.close()
 
 
-def enqueue_clone(db: Session, current_user: User, message_id: str, schedule) -> CloneRequestResponse:
+def enqueue_clone(
+    db: Session, current_user: User, message_id: str, schedule, voice_sample_id: str | None = None
+) -> CloneRequestResponse:
     payload = CloneRequestBody(message_id=message_id)
-    if not current_user.cloned_voice_sample_hash:
+    # The voice chosen for this reading, or the user's selected voice.
+    voice = samples.get_voice(db, current_user, voice_sample_id) if voice_sample_id else samples.active_voice(db, current_user)
+    if voice_sample_id and not voice:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="That voice no longer exists. Choose another.")
+    if not voice:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Upload a voice sample first (Settings → Voice Cloning) before requesting a cloned reading.",
@@ -227,7 +317,7 @@ def enqueue_clone(db: Session, current_user: User, message_id: str, schedule) ->
         cleaned = "There's nothing to read here."
 
     text_hash = hashlib.sha256(cleaned.encode()).hexdigest()
-    reference_hash = current_user.cloned_voice_sample_hash
+    reference_hash = voice.sample_hash
 
     matching = db.query(VoiceCloneJob).filter(
         VoiceCloneJob.user_id == current_user.id,

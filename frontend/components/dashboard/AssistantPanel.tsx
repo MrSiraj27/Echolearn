@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import { normalizeMath, rehypePlugins, remarkPlugins } from "@/lib/markdown";
 import { ArrowUpRight, FileText, Lightbulb, ListChecks, Loader2, Send, Sparkles, Sigma } from "lucide-react";
 import MicButton from "@/components/MicButton";
 import ExplanationPanel, { type ExplanationThread } from "@/components/reader/ExplanationPanel";
@@ -174,7 +174,7 @@ export default function AssistantPanel({
                     </p>
                   ) : (
                     <div key={m.id} className="prose prose-sm max-w-none text-[13.5px] leading-relaxed text-neutral-800 dark:prose-invert dark:text-neutral-200">
-                      <ReactMarkdown remarkPlugins={[remarkGfm]}>{m.content}</ReactMarkdown>
+                      <ReactMarkdown remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins}>{normalizeMath(m.content)}</ReactMarkdown>
                       {(m.citations?.length ?? 0) > 0 && (
                         <button onClick={() => onTab("sources")} className="not-prose mt-1 text-xs text-neutral-500 underline-offset-2 hover:underline">
                           {m.citations!.length} source{m.citations!.length > 1 ? "s" : ""}
@@ -186,7 +186,7 @@ export default function AssistantPanel({
                 {isStreaming && (
                   <div className="text-[13.5px] leading-relaxed text-neutral-800 dark:text-neutral-200">
                     {streamingContent ? (
-                      <ReactMarkdown remarkPlugins={[remarkGfm]}>{streamingContent}</ReactMarkdown>
+                      <ReactMarkdown remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins}>{normalizeMath(streamingContent)}</ReactMarkdown>
                     ) : (
                       <span className="flex items-center gap-2 text-neutral-500"><Loader2 className="h-4 w-4 animate-spin" /> Reading your document…</span>
                     )}

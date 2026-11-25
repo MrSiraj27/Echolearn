@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import { normalizeMath, rehypePlugins, remarkPlugins } from "@/lib/markdown";
 import { AnimatePresence } from "framer-motion";
 import { ArrowLeft, BookOpen, Check, Download, Lightbulb, Loader2, Send, SkipForward, Sparkles } from "lucide-react";
 import SourceViewer from "@/components/SourceViewer";
@@ -29,7 +29,7 @@ function TutorText({ text, language }: { text: string; language: string }) {
   }
   return (
     <div className={PROSE}>
-      <ReactMarkdown remarkPlugins={[remarkGfm]}>{text}</ReactMarkdown>
+      <ReactMarkdown remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins}>{normalizeMath(text)}</ReactMarkdown>
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { motion } from "framer-motion";
 import { Loader2 } from "lucide-react";
+import Markdown from "@/components/Markdown";
 
 export default function ExplainModal({
   selectedText,
@@ -57,9 +58,9 @@ export default function ExplainModal({
           )}
           {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
           {explanation && (
-            <p className="text-sm text-neutral-800 dark:text-neutral-200 leading-relaxed whitespace-pre-wrap">
-              {explanation}
-            </p>
+            <div className="prose prose-sm dark:prose-invert prose-neutral max-w-none break-words text-neutral-800 dark:text-neutral-200 leading-relaxed [&_.katex-display]:overflow-x-auto [&_.katex-display]:py-1">
+              <Markdown text={explanation} />
+            </div>
           )}
         </div>
 

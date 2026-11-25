@@ -3,7 +3,7 @@
 /* eslint-disable @typescript-eslint/no-unused-vars -- react-markdown passes a `node` prop we deliberately drop */
 
 import ReactMarkdown, { Components } from "react-markdown";
-import remarkGfm from "remark-gfm";
+import { normalizeMath, rehypePlugins, remarkPlugins } from "@/lib/markdown";
 import { AppLanguage } from "@/lib/types";
 
 export const LANGUAGE_LABELS: Record<AppLanguage, string> = {
@@ -43,8 +43,8 @@ export function TranslationBody({ text, language }: { text: string; language: Ap
       // to wherever that line's text starts, whichever direction the line runs.
       className={`${PROSE_CLASS} ${isUrdu ? "font-[family-name:var(--font-urdu)] text-[16px] leading-[2.4] [&_ul]:list-inside [&_ol]:list-inside [&_ul]:ps-0 [&_ol]:ps-0 [&_li]:ps-0" : ""}`}
     >
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={isUrdu ? rtlComponents : undefined}>
-        {text}
+      <ReactMarkdown remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins} components={isUrdu ? rtlComponents : undefined}>
+        {normalizeMath(text)}
       </ReactMarkdown>
     </div>
   );

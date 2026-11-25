@@ -461,7 +461,10 @@ async def explain_selection(
     document_ids = _get_ready_document_ids(db, chat)
 
     question = (
-        f'Explain the following in more detail, using the document as context: "{selected_text}"'
+        f'Explain this in simple words for a beginner, using the document as context: "{selected_text}". '
+        "Start with one or two plain sentences saying what it means. If it is a formula, show it "
+        "once, then say what each symbol stands for in a short list, and finish with a tiny worked "
+        "example or intuition. Keep it short and easy to follow."
     )
     result = await run_rag_pipeline(
         question=question, chat_history=[], user_id=current_user.id, document_ids=document_ids

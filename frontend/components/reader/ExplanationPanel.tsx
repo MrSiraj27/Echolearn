@@ -3,6 +3,9 @@
 import { useState } from "react";
 import { Check, Copy, Loader2, Send, Sparkles, X } from "lucide-react";
 import type { ExplainSelectionResponse, SelectionKind } from "@/lib/types";
+import Markdown from "@/components/Markdown";
+
+const MD = "prose prose-sm dark:prose-invert prose-neutral max-w-none break-words leading-relaxed text-neutral-800 dark:text-neutral-200 [&_.katex-display]:overflow-x-auto [&_.katex-display]:py-1";
 
 export interface FollowUp {
   question: string;
@@ -142,7 +145,7 @@ export default function ExplanationPanel({
                       {copied ? "Copied" : "Copy"}
                     </button>
                   </div>
-                  <p className="leading-relaxed text-neutral-800 dark:text-neutral-200">{r.simple_explanation}</p>
+                  <div className={MD}><Markdown text={r.simple_explanation ?? ""} /></div>
                 </div>
 
                 {r.key_points.length > 0 && (
@@ -150,7 +153,7 @@ export default function ExplanationPanel({
                     <h3 className="mb-1 text-xs font-semibold text-neutral-500 dark:text-neutral-400">Key points</h3>
                     <ul className="list-disc space-y-1 pl-5 text-neutral-800 dark:text-neutral-200">
                       {r.key_points.map((p) => (
-                        <li key={p}>{p}</li>
+                        <li key={p}><Markdown text={p} inline /></li>
                       ))}
                     </ul>
                   </div>
@@ -159,7 +162,7 @@ export default function ExplanationPanel({
                 {r.example && (
                   <div>
                     <h3 className="mb-1 text-xs font-semibold text-neutral-500 dark:text-neutral-400">Example</h3>
-                    <p className="leading-relaxed text-neutral-800 dark:text-neutral-200">{r.example}</p>
+                    <div className={MD}><Markdown text={r.example} /></div>
                   </div>
                 )}
 
@@ -169,8 +172,8 @@ export default function ExplanationPanel({
                     <dl className="space-y-1.5">
                       {r.terms.map((t) => (
                         <div key={t.term}>
-                          <dt className="inline font-medium text-neutral-900 dark:text-neutral-100">{t.term}: </dt>
-                          <dd className="inline text-neutral-700 dark:text-neutral-300">{t.meaning}</dd>
+                          <dt className="inline font-medium text-neutral-900 dark:text-neutral-100"><Markdown text={t.term} inline />: </dt>
+                          <dd className="inline text-neutral-700 dark:text-neutral-300"><Markdown text={t.meaning} inline /></dd>
                         </div>
                       ))}
                     </dl>
@@ -205,7 +208,7 @@ export default function ExplanationPanel({
                   </p>
                 )}
                 {f.error && <p role="alert" className="text-red-600 dark:text-red-400">{f.error}</p>}
-                {f.answer && <p className="whitespace-pre-wrap leading-relaxed text-neutral-800 dark:text-neutral-200">{f.answer}</p>}
+                {f.answer && <div className={MD}><Markdown text={f.answer} /></div>}
               </section>
             ))}
 

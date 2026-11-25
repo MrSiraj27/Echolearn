@@ -129,7 +129,7 @@ export function formatBytes(bytes: number | null | undefined): string | null {
 // returns `text` (the display string the reader searches, highlights and explains) plus
 // `blocks` (offsets into that string, so each block can be styled).
 
-export type BlockKind = "heading" | "paragraph" | "code";
+export type BlockKind = "heading" | "paragraph" | "code" | "list";
 
 export interface TextBlock extends TextRange {
   kind: BlockKind;
@@ -180,12 +180,63 @@ function runningHeaders(pages: DocumentPage[]): Set<string> {
   return new Set([...counts].filter(([, n]) => n >= threshold).map(([k]) => k));
 }
 
+const LISTING_LINE = /^\s*(\d{1,3})(?:\s+(.*))?$/;
+const STRONG_CODE_START = /^(import \w|from \S+ import |def \w+\(|class \w|print\(|>>>)/;
+const LOOKS_LIKE_CODE =/[=()[\]{}]|^(import|from|def|class|return|print|for|while|if|else|elif|try|except|with)\b/;
+
+/**
+ * Code listings printed with line numbers come out of the PDF as "1 import numpy as np", "2",
+ * "3 x = [...]". Find runs of consecutively numbered lines that contain code and return, for each
+ * line in a run, the code with its line number removed ("" for a blank numbered line).
+ */
+function findNumberedListings(lines: string[]): Map<number, string> {
+  const out = new Map<number, string>();
+  let i = 0;
+  while (i < lines.length) {
+    const m = LISTING_LINE.exec(lines[i]);
+    if (!m) {
+      i++;
+      continue;
+    }
+    let expected = Number(m[1]);
+    let j = i;
+    const run: string[] = [];
+    while (j < lines.length) {
+      const mj = LISTING_LINE.exec(lines[j]);
+      if (!mj || Number(mj[1]) !== expected) break;
+      run.push((mj[2] ?? "").replace(/\s+$/, ""));
+      expected++;
+      j++;
+    }
+    const codeLines = run.filter((r) => r && (isCodeLine(r) || LOOKS_LIKE_CODE.test(r)));
+    // A real listing: several numbered lines with code, or a lone "1 import ..." line (a listing
+    // that starts at the bottom of a page). Maths with subscripts ("0 x = y.") is not a listing.
+    const loneStart = run.length === 1 && m[1] === "1" && STRONG_CODE_START.test(run[0]);
+    if ((run.length >= 3 && codeLines.length >= 2 && codeLines.length >= Math.ceil(run.filter(Boolean).length / 2)) ||
+        loneStart) {
+      run.forEach((r, k) => out.set(i + k, r));
+      i = j;
+    } else {
+      i++;
+    }
+  }
+  return out;
+}
+
+// Typeset PDFs print code with curly quotes and a math asterisk; show what you would type.
+function plainCode(s: string): string {
+  return s.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/∗/g, "*");
+}
+
+const BULLET = /^[•◦▪‣●○]\s*/;
+
 function formatOne(raw: string, headers: Set<string>): { text: string; blocks: TextBlock[] } {
   let lines = raw.split("\n").map((l) => l.replace(/\s+$/, ""));
   // Drop running headers and bare page numbers at the top/bottom of the page.
   const isNoise = (l: string) => /^\s*\d{1,4}\s*$/.test(l) || headers.has(l.trim().replace(/\d+/g, "#").toLowerCase());
   while (lines.length && (lines[0].trim() === "" || isNoise(lines[0]))) lines = lines.slice(1);
   while (lines.length && (lines[lines.length - 1].trim() === "" || isNoise(lines[lines.length - 1]))) lines = lines.slice(0, -1);
+  const listing = findNumberedListings(lines);
 
   const nonEmpty = lines.map((l) => l.trim().length).filter((n) => n > 0).sort((a, b) => a - b);
   const typical = nonEmpty.length ? nonEmpty[Math.floor(nonEmpty.length * 0.8)] : 60;
@@ -201,6 +252,14 @@ function formatOne(raw: string, headers: Set<string>): { text: string; blocks: T
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const t = line.trim();
+    if (listing.has(i)) {
+      if (cur?.kind !== "code") {
+        flush();
+        cur = { kind: "code", lines: [] };
+      }
+      cur!.lines.push(listing.get(i)!);
+      continue;
+    }
     if (!t) {
       flush();
       continue;
@@ -212,6 +271,21 @@ function formatOne(raw: string, headers: Set<string>): { text: string; blocks: T
         cur = { kind: "code", lines: [] };
       }
       cur!.lines.push(line);
+      continue;
+    }
+    if (BULLET.test(t)) {
+      // Each bullet is its own item; consecutive bullets form one list.
+      if (cur?.kind !== "list") {
+        flush();
+        cur = { kind: "list", lines: [] };
+      }
+      cur!.lines.push("• " + t.replace(BULLET, ""));
+      continue;
+    }
+    if (cur?.kind === "list" && !/^\s{2,}/.test(line) && /^[a-z(]/.test(t) &&
+        !SENTENCE_END.test(cur.lines[cur.lines.length - 1])) {
+      // A bullet that wrapped onto the next printed line.
+      cur.lines[cur.lines.length - 1] += " " + t;
       continue;
     }
     if (isHeadingLine(line, lines[i + 1]) && (cur === null || cur.kind !== "paragraph" || SENTENCE_END.test(cur.lines[cur.lines.length - 1]))) {
@@ -240,7 +314,13 @@ function formatOne(raw: string, headers: Set<string>): { text: string; blocks: T
   let text = "";
   for (const r of raws) {
     let body: string;
-    if (r.kind === "code") body = r.lines.join("\n");
+    if (r.kind === "code") {
+      const codeLines = r.lines.map(plainCode);
+      while (codeLines.length && !codeLines[0].trim()) codeLines.shift();
+      while (codeLines.length && !codeLines[codeLines.length - 1].trim()) codeLines.pop();
+      if (!codeLines.length) continue;
+      body = codeLines.join("\n");
+    } else if (r.kind === "list") body = r.lines.join("\n");
     else {
       body = r.lines.reduce((acc, l) => {
         if (!acc) return l;

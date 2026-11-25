@@ -8,6 +8,19 @@ const DEFAULT_VOICE_ID = "lessac";
 const RECOGNITION_LANG_STORAGE_KEY = "echolearn_recognition_lang";
 const DEFAULT_RECOGNITION_LANG = "en-US";
 const BROWSER_VOICE_STORAGE_KEY = "echolearn_browser_voice_uri";
+const USE_MY_VOICE_STORAGE_KEY = "echolearn_use_my_voice";
+
+export interface MyVoice {
+  id: string;
+  name: string;
+  is_active: boolean;
+  duration_seconds: number | null;
+}
+
+export interface ServerVoice {
+  id: string;
+  label: string;
+}
 
 export const RECOGNITION_LANGUAGES = [
   { code: "en-US", label: "English (US)" },
@@ -30,6 +43,9 @@ interface SpeechContextValue {
   setRecognitionLang: (lang: string) => void;
   hasVoiceSample: boolean;
   refreshVoiceSample: () => void;
+  // The user's saved voices ("My Voices"); the active one reads answers by default.
+  myVoices: MyVoice[];
+  selectMyVoice: (id: string) => Promise<void>;
   useMyVoice: boolean;
   setUseMyVoice: (v: boolean) => void;
   // Whether the server has any default (non-cloned) voice installed at all. Checked once
@@ -38,6 +54,8 @@ interface SpeechContextValue {
   // after an awaited network request — so ListenButton needs to know *before* the click
   // whether it should skip straight to the browser voice instead of trying the server first.
   serverVoiceAvailable: boolean | null; // null = not checked yet
+  // The standard voices the server can read with (Piper), for the voice picker in chat.
+  serverVoices: ServerVoice[];
   // The browser's own installed voices (Web Speech API) — used both as ListenButton's
   // fallback and, on this deployment (no server voice at all), as the actual voice
   // picker: most phones/computers ship several voices, and picking one costs the server
@@ -54,8 +72,10 @@ export function SpeechProvider({ children }: { children: ReactNode }) {
   const [voiceId, setVoiceIdState] = useState<string>(DEFAULT_VOICE_ID);
   const [recognitionLang, setRecognitionLangState] = useState<string>(DEFAULT_RECOGNITION_LANG);
   const [hasVoiceSample, setHasVoiceSample] = useState(false);
-  const [useMyVoice, setUseMyVoice] = useState(false);
+  const [myVoices, setMyVoices] = useState<MyVoice[]>([]);
+  const [useMyVoice, setUseMyVoiceState] = useState(false);
   const [serverVoiceAvailable, setServerVoiceAvailable] = useState<boolean | null>(null);
+  const [serverVoices, setServerVoices] = useState<ServerVoice[]>([]);
   const [browserVoices, setBrowserVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [browserVoiceURI, setBrowserVoiceURIState] = useState<string | null>(null);
 
@@ -67,6 +87,7 @@ export function SpeechProvider({ children }: { children: ReactNode }) {
       if (storedLang) setRecognitionLangState(storedLang);
       const storedBrowserVoice = localStorage.getItem(BROWSER_VOICE_STORAGE_KEY);
       if (storedBrowserVoice) setBrowserVoiceURIState(storedBrowserVoice);
+      if (localStorage.getItem(USE_MY_VOICE_STORAGE_KEY) === "1") setUseMyVoiceState(true);
     } catch {
       // localStorage unavailable — fall back to the defaults.
     }
@@ -85,10 +106,22 @@ export function SpeechProvider({ children }: { children: ReactNode }) {
   const refreshVoiceSample = useCallback(() => {
     import("@/lib/api").then(({ api }) => {
       api
-        .get<{ has_voice_sample: boolean }>("/users/me/usage", { auth: true })
-        .then((data) => setHasVoiceSample(!!data.has_voice_sample))
-        .catch(() => setHasVoiceSample(false));
+        .get<MyVoice[]>("/voice/samples", { auth: true })
+        .then((voices) => {
+          setMyVoices(voices);
+          setHasVoiceSample(voices.length > 0);
+        })
+        .catch(() => {
+          setMyVoices([]);
+          setHasVoiceSample(false);
+        });
     });
+  }, []);
+
+  const selectMyVoice = useCallback(async (id: string) => {
+    const { api } = await import("@/lib/api");
+    await api.patch("/voice/samples/" + id, { active: true }, { auth: true });
+    setMyVoices((list) => list.map((v) => ({ ...v, is_active: v.id === id })));
   }, []);
 
   // Only ask once someone is signed in: public pages (home, login) would otherwise get a 401.
@@ -101,7 +134,11 @@ export function SpeechProvider({ children }: { children: ReactNode }) {
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
     fetch(`${apiUrl}/voice/voices`)
       .then((res) => (res.ok ? res.json() : []))
-      .then((voices: unknown[]) => setServerVoiceAvailable(Array.isArray(voices) && voices.length > 0))
+      .then((voices: unknown) => {
+        const list = Array.isArray(voices) ? (voices as ServerVoice[]) : [];
+        setServerVoices(list);
+        setServerVoiceAvailable(list.length > 0);
+      })
       .catch(() => setServerVoiceAvailable(false));
   }, []);
 
@@ -113,6 +150,15 @@ export function SpeechProvider({ children }: { children: ReactNode }) {
     setVoiceIdState(id);
     try {
       localStorage.setItem(VOICE_ID_STORAGE_KEY, id);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const setUseMyVoice = useCallback((v: boolean) => {
+    setUseMyVoiceState(v);
+    try {
+      localStorage.setItem(USE_MY_VOICE_STORAGE_KEY, v ? "1" : "0");
     } catch {
       // ignore
     }
@@ -148,9 +194,12 @@ export function SpeechProvider({ children }: { children: ReactNode }) {
         setRecognitionLang,
         hasVoiceSample: isAuthenticated && hasVoiceSample,
         refreshVoiceSample,
+        myVoices: isAuthenticated ? myVoices : [],
+        selectMyVoice,
         useMyVoice,
         setUseMyVoice,
         serverVoiceAvailable,
+        serverVoices,
         browserVoices,
         browserVoiceURI,
         setBrowserVoiceURI,

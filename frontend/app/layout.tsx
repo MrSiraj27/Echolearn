@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono, Noto_Nastaliq_Urdu, Source_Serif_4 } from "next/font/google";
+import "katex/dist/katex.min.css";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth-context";
 import { SpeechProvider } from "@/lib/speech-context";
