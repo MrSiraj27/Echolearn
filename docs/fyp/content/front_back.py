@@ -6,8 +6,8 @@ TITLE = "EchoLearn: A Document-Grounded AI Study Assistant"
 GROUP_ID = "Group ID: BSCS-F25-________"
 SUPERVISOR = "Mahreen Tariq"
 MEMBERS = [
-    ("03-134231-058", "Siraj Sadiq"),
     ("03-134231-043", "Ibrahim Abdul Sami"),
+    ("03-134231-058", "Siraj Sadiq"),
     ("03-134231-045", "Jarrar Hussain"),
 ]
 COVER_DATE = "November 2026"

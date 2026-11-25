@@ -29,28 +29,28 @@ merged = pinned + [by_key[k] for k in fused]'''
 BLOCKS = [
     ("h1", "Chapter 5: Implementation"),
     ("h2", "5.1 Overview"),
-    ("p", "This chapter walks through how the system was built, one feature at a time, together with the problems "
-          "we encountered. All source code lives in one repository containing a backend folder (FastAPI), a "
-          "frontend folder (Next.js), a flutter_app folder, and small folders for deployment and set-up. When the "
-          "project finished, it contained roughly 21,700 lines of Python, 18,800 lines of TypeScript and 4,300 "
-          "lines of Dart, across 58 commits made from 31 August to 16 November 2026."),
+    ("p", "This chapter details the implementation of the system, feature by feature, together with the challenges "
+          "met. All code is in one repository, which contains a backend (FastAPI), a frontend (Next.js), a "
+          "flutter_app folder, and small deployment and setup folders. At the end of the project it held around "
+          "21,700 lines of Python, 18,800 lines of TypeScript and 4,300 lines of Dart, in 58 commits made between "
+          "31 August and 16 November 2026."),
 
     ("h2", "5.2 Backend implementation"),
     ("h3", "5.2.1 Project structure"),
-    ("p", "The backend is split by feature. Every feature is a package with its own routes, schemas and, where "
-          "required, background tasks: auth, documents, folders, workspaces, chats, quizzes, study, tutor, "
-          "practice, revision, voice, users, analytics and admin. Language-model and retrieval code is kept in an "
-          "rag package, shared configuration, security and quota logic in core, and the SQLAlchemy models in "
-          "models. A single settings object loads configuration from environment variables, and a pinned "
-          "requirements file makes installations reproducible."),
+    ("p", "Features are separated into packages, each with its own endpoints, schemas and, where needed, background "
+          "jobs: auth, documents, folders, workspaces, chats, quizzes, study, tutor, practice, revision, voice, users, "
+          "analytics and admin. Language-model and retrieval code is in a shared rag package; configuration, "
+          "security and quotas are in core; and the SQLAlchemy database models are in models. Configuration is "
+          "loaded into one settings object from environment variables, and a fixed requirements file keeps "
+          "installations consistent."),
     ("h3", "5.2.2 Model access and fallback"),
-    ("p", "Every language-model call passes through a single function. It tries Groq first, logs the call "
-          "(provider, purpose, duration, success) in the api_call_logs table, and makes one attempt with Gemini if "
-          "the call throws an error or comes back empty. Empty replies do happen: the gpt-oss models reason before "
-          "answering, and with a large prompt a small token budget can be used up entirely by reasoning. For that "
-          "reason, short internal prompts request a low reasoning effort. Streamed answers use Groq's streaming "
-          "call, and if the stream breaks partway, the request is repeated without streaming so the user still "
-          "receives an answer."),
+    ("p", "All language-model calls go through one function. Groq is tried first, and the provider, purpose, "
+          "duration and success of the call are recorded in the api_call_logs table. If an error occurs or the reply "
+          "is empty, a second attempt is made with Gemini. Empty replies can happen because the gpt-oss models "
+          "reason before they answer, and with a long prompt even a small token allowance can be used up entirely by "
+          "reasoning; short internal prompts therefore ask for a low reasoning effort. Answers are obtained from Groq "
+          "with a streaming call, and if a stream is interrupted, the request is repeated without streaming so that "
+          "the user still receives an answer."),
     ("h3", "5.2.3 Document processing"),
     ("p", "The upload step only checks the file type and the size permitted by the plan, stores the file, and adds "
           "a document row with the status uploaded. A background function handles the rest. A semaphore limits "
@@ -80,7 +80,7 @@ BLOCKS = [
     ("code", FUSION),
     ("p", "The reference lookup is intentionally straightforward. When a question includes a reference word "
           "(number, chapter, section, exercise, question and so on) together with a number, that number is looked "
-          "up in bracketed form, for instance \"[12]\". Matches in other forms, such as \"12 - (3)\", are placed "
+          "up where it is printed in square brackets, the main numbering style of the items. Matches in other forms, such as \"12 - (3)\", are placed "
           "after the main match so that the model can refer to them. For the matching chunk, the chunks that follow "
           "it on the same page and the opening chunks of the next page are added too, and every chunk is labelled "
           "in the prompt (\"exact match\", \"continues the exact match\") so the model reads them in sequence. The "
@@ -169,7 +169,9 @@ BLOCKS = [
           "pause and resume, a live waveform and a timer) or uploads one, plays it back, and must confirm that it is "
           "their own voice or that they have permission before uploading; the server refuses samples lacking this "
           "confirmation ({fig:ui_voice}). Recordings that are silent, too short or too long are rejected before "
-          "upload. Urdu and Roman Urdu explanations appear below the English answer, with right-to-left layout for "
+          "upload. A student can keep up to five named voices, choose which one is selected, and switch voice under "
+          "any answer in chat; the chosen sample is sent with each reading to Fish Audio, which clones it on the fly, "
+          "so no voice model has to be stored on the provider's side. Urdu and Roman Urdu explanations appear below the English answer, with right-to-left layout for "
           "Urdu script."),
     ("fig", "ui_voice", "ui_voice_settings.png", "Voice settings with in-browser recording", 6.25),
     ("h3", "5.3.6 Study tools"),

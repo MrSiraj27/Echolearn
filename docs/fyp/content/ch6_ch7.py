@@ -39,8 +39,8 @@ T_RET = [
     ("RET02", "Extract reference numbers from three questions", "12 and 7 found; \"top 5 reasons\" has none"),
     ("RET03", "Extract page numbers", "\"explain page 168\" gives 168; \"summarise this\" gives none"),
     ("RET04", "Tokenise a noisy question", "Stop words and glyph placeholders removed"),
-    ("RET05", "BM25 over three small chunks, query \"exercise 12\"", "Chunk holding [12] ranks first"),
-    ("RET06", "Find markers for 12 in two numbering forms", "[12] is primary; \"12 - (3)\" secondary"),
+    ("RET05", "BM25 over three small chunks, query \"exercise 12\"", "Chunk with 12 in square brackets ranks first"),
+    ("RET06", "Find markers for 12 in two numbering forms", "Square-bracket 12 is primary; \"12 - (3)\" secondary"),
     ("RET07", "Continuation of a chunk that ends a page", "First chunk of the next page is returned"),
     ("ST01", "Detect a greeting", "A reply is returned without retrieval"),
     ("ST02", "Detect a real study question", "Not treated as small talk"),
@@ -114,7 +114,7 @@ BLOCKS = [
     ("p", "This chapter presents two types of evidence. The first is an automated test suite covering the logic that "
           "the rest of the system relies on: security, quotas, spaced repetition, chunking, retrieval helpers, "
           "status transitions, the reader and the API's public behaviour. The second is a set of measurements on a "
-          "real, long document, the 417-page textbook Mathematics for Machine Learning [[mml]]: a comparison of "
+          "real, long document, the 417-page textbook Mathematics for Machine Learning: a comparison of "
           "retrieval methods and an end-to-end evaluation of processing, answers and explanations. We did not "
           "conduct a formal study with outside users; Section 6.6 states this openly."),
 
@@ -152,7 +152,7 @@ BLOCKS = [
 
     ("h2", "6.3 Retrieval evaluation"),
     ("h3", "6.3.1 Method"),
-    ("p", "The test document is the textbook Mathematics for Machine Learning [[mml]]: 417 pages, uploaded through "
+    ("p", "The test document is the textbook Mathematics for Machine Learning: 417 pages, uploaded through "
           "the app and indexed as 1,226 chunks. It is a hard case for a retriever, being long, dense with formulas, "
           "and full of references to its own numbered examples, definitions and theorems. In addition, the PDF text "
           "extractor loses many spaces in this book (\"thecolumnrankequalstherowrank\"), a common issue with typeset "
@@ -197,7 +197,7 @@ BLOCKS = [
           "rare words directly. The same mechanism doubled the hit rate on numbered labels, from 6 to 13 out of 60, "
           "but most labels were still missed. A label such as \"Example 4.5\" comes out of extraction as "
           "\"Example4.5\", which the keyword index stores as a separate token, and the reference lookup was designed "
-          "for bracketed markers such as [12] rather than for labels. This is the most obvious weakness the "
+          "for numbers printed in square brackets rather than for labels. This is the most obvious weakness the "
           "evaluation uncovered, and it is listed as future work."),
     ("p", "The overhead is negligible. Once warm, hybrid retrieval added no more than 1 ms per query. The first query "
           "on a document builds its keyword index; for this book's 1,226 chunks, that entire first call, including "
