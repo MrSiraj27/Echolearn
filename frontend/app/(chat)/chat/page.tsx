@@ -94,7 +94,7 @@ export default function AssistantPage() {
                   <Link href={`/chat/${c.id}`} className="min-w-0 flex-1 rounded-lg py-1 hover:opacity-80">
                     <span className="block truncate text-[15px] font-medium">{c.title || "Untitled chat"}</span>
                     <span className="block truncate text-[13px] text-neutral-500">
-                      {when(c.created_at)}
+                      {when(c.last_activity_at ?? c.created_at)}
                       {c.preview ? ` · ${c.preview}` : ""}
                     </span>
                   </Link>

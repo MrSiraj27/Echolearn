@@ -6,6 +6,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import Response, StreamingResponse
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.voice.clone_routes import pregenerate_clone
@@ -168,12 +169,34 @@ def create_chat(
 
 @router.get("/", response_model=list[ChatListItem])
 def list_chats(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    chats = (
-        db.query(Chat).filter(Chat.user_id == current_user.id).order_by(Chat.created_at.desc()).all()
+    """The user's chats, most recently used first, each with its documents and last message,
+    so the app can reopen the chat a student was in instead of starting a new one."""
+    last_at = (
+        db.query(Message.chat_id, func.max(Message.created_at).label("last_at"))
+        .join(Chat, Chat.id == Message.chat_id)
+        .filter(Chat.user_id == current_user.id)
+        .group_by(Message.chat_id)
+        .subquery()
     )
+    rows = (
+        db.query(Chat, last_at.c.last_at)
+        .outerjoin(last_at, last_at.c.chat_id == Chat.id)
+        .filter(Chat.user_id == current_user.id)
+        .order_by(func.coalesce(last_at.c.last_at, Chat.created_at).desc())
+        .all()
+    )
+    doc_rows = (
+        db.query(ChatDocument.chat_id, ChatDocument.document_id)
+        .join(Chat, Chat.id == ChatDocument.chat_id)
+        .filter(Chat.user_id == current_user.id)
+        .all()
+    )
+    docs_by_chat: dict[uuid.UUID, list[str]] = {}
+    for chat_id, document_id in doc_rows:
+        docs_by_chat.setdefault(chat_id, []).append(str(document_id))
 
     items = []
-    for chat in chats:
+    for chat, last in rows:
         last_message = (
             db.query(Message)
             .filter(Message.chat_id == chat.id)
@@ -186,6 +209,9 @@ def list_chats(current_user: User = Depends(get_current_user), db: Session = Dep
                 title=chat.title,
                 created_at=chat.created_at,
                 preview=(last_message.content[:120] if last_message else None),
+                last_activity_at=last or chat.created_at,
+                document_ids=sorted(docs_by_chat.get(chat.id, [])),
+                workspace_id=chat.workspace_id,
             )
         )
     return items

@@ -36,7 +36,7 @@ export default function DocumentMenu({
   align?: "left" | "right";
 }) {
   const router = useRouter();
-  const createChat = useChatStore((s) => s.createChat);
+  const openChatFor = useChatStore((s) => s.openChatFor);
   const deleteDocument = useChatStore((s) => s.deleteDocument);
   const retryDocument = useChatStore((s) => s.retryDocument);
   const [open, setOpen] = useState(false);
@@ -110,7 +110,7 @@ export default function DocumentMenu({
                 role="menuitem"
                 className={item}
                 disabled={busy !== null}
-                onClick={() => run("chat", async () => router.push(`/chat/${await createChat([doc.id], doc.filename)}`))}
+                onClick={() => run("chat", async () => router.push(`/chat/${await openChatFor([doc.id], doc.filename)}`))}
               >
                 {busy === "chat" ? <Loader2 className="h-4 w-4 animate-spin" /> : <MessageSquare className="h-4 w-4" />} Chat about it
               </button>

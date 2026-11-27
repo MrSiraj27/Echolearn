@@ -34,6 +34,9 @@ class ChatListItem(BaseModel):
     title: str | None
     created_at: datetime
     preview: str | None = None
+    last_activity_at: datetime | None = None  # latest message, or creation
+    document_ids: list[str] = []
+    workspace_id: uuid.UUID | None = None
 
 
 class TranslationItem(BaseModel):

@@ -76,7 +76,8 @@ class TutorSessionResponse(BaseModel):
     completed_at: datetime | None = None
     summary: dict | None = None
     progress: TutorProgress
-    finished: bool = False  # all concepts done or the turn limit reached: call /end for the summary
+    finished: bool = False  # the question limit was reached (or, for an older lesson, every concept was done)
+    mode: str = "chat"  # "chat": explain-then-ask conversation; "lesson": the older question-and-hint format
     turns: list[TutorTurnResponse] = []
 
 
@@ -90,10 +91,13 @@ class TutorSessionListItem(BaseModel):
     mastered_count: int
     total_concepts: int
     created_at: datetime
+    last_activity_at: datetime | None = None  # when the chat was last used
+    preview: str | None = None  # the last message, shortened
+    mode: str = "chat"
 
 
 class TutorActionResponse(BaseModel):
-    """Result of a hint / just-tell-me / skip / end action (message uses SSE)."""
+    """Result of ending a session (the explanation and answers stream over SSE)."""
 
     turn: TutorTurnResponse | None = None
     session: TutorSessionResponse

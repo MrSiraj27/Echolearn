@@ -84,6 +84,12 @@ interface ChatState {
   setActiveChatId: (chatId: string | null) => void;
   createChat: (documentIds: string[], title?: string) => Promise<string>;
   createWorkspaceChat: (workspaceId: string) => Promise<string>;
+  /** The most recently used chat over exactly these documents, or a new one: picks up where the user left off. */
+  openChatFor: (documentIds: string[], title?: string) => Promise<string>;
+  /** The most recently used chat for this workspace, or a new one. */
+  openWorkspaceChat: (workspaceId: string) => Promise<string>;
+  /** The most recently used chat over exactly these documents, without creating one (null if none). */
+  findChatFor: (documentIds: string[]) => Promise<string | null>;
   sendMessage: (chatId: string, content: string) => Promise<void>;
   deleteChat: (chatId: string) => Promise<void>;
   deleteDocument: (documentId: string) => Promise<void>;
@@ -249,14 +255,36 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
   createChat: async (documentIds: string[], title?: string) => {
     const chat = await api.post<ChatItem>("/chats/", { document_ids: documentIds, title }, { auth: true });
-    set((state) => ({ chats: [chat, ...state.chats] }));
+    const item: ChatItem = { ...chat, document_ids: chat.document_ids ?? documentIds, last_activity_at: chat.created_at };
+    set((state) => ({ chats: [item, ...state.chats] }));
     return chat.id;
   },
 
   createWorkspaceChat: async (workspaceId: string) => {
     const chat = await api.post<ChatItem>("/chats/", { workspace_id: workspaceId }, { auth: true });
-    set((state) => ({ chats: [chat, ...state.chats] }));
+    const item: ChatItem = { ...chat, workspace_id: chat.workspace_id ?? workspaceId, last_activity_at: chat.created_at };
+    set((state) => ({ chats: [item, ...state.chats] }));
     return chat.id;
+  },
+
+  findChatFor: async (documentIds: string[]) => {
+    // The list comes from the server sorted by last use, so the first match is the latest chat.
+    if (get().chats.length === 0) await get().loadChats().catch(() => {});
+    const wanted = [...new Set(documentIds)].sort().join(",");
+    const match = get().chats.find(
+      (c) => !c.workspace_id && c.document_ids && [...c.document_ids].sort().join(",") === wanted
+    );
+    return match?.id ?? null;
+  },
+
+  openChatFor: async (documentIds: string[], title?: string) => {
+    return (await get().findChatFor(documentIds)) ?? (await get().createChat(documentIds, title));
+  },
+
+  openWorkspaceChat: async (workspaceId: string) => {
+    if (get().chats.length === 0) await get().loadChats().catch(() => {});
+    const match = get().chats.find((c) => c.workspace_id === workspaceId);
+    return match?.id ?? (await get().createWorkspaceChat(workspaceId));
   },
 
   sendMessage: async (chatId: string, content: string) => {

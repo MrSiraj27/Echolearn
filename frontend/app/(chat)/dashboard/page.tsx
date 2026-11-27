@@ -123,7 +123,9 @@ export default function DashboardPage() {
   const documents = useChatStore((s) => s.documents);
   const documentsLoaded = useChatStore((s) => s.documentsLoaded);
   const folders = useChatStore((s) => s.folders);
-  const createChat = useChatStore((s) => s.createChat);
+  const openChatFor = useChatStore((s) => s.openChatFor);
+  const findChatFor = useChatStore((s) => s.findChatFor);
+  const loadMessages = useChatStore((s) => s.loadMessages);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const [uploading, setUploading] = useState(false);
@@ -154,6 +156,25 @@ export default function DashboardPage() {
     setTab("ask");
   }
 
+  // Pick up the latest chat about this document, so the assistant continues where it left off.
+  const selectedId = selected?.id ?? null;
+  useEffect(() => {
+    if (!selectedId) return;
+    let cancelled = false;
+    findChatFor([selectedId])
+      .then(async (existing) => {
+        if (cancelled || !existing) return;
+        await loadMessages(existing).catch(() => {});
+        if (cancelled) return;
+        useChatStore.setState({ activeChatId: existing });
+        setChatId(existing);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedId, findChatFor, loadMessages]);
+
   async function onFiles(files: FileList | null) {
     const file = files?.[0];
     if (!file) return;
@@ -171,7 +192,7 @@ export default function DashboardPage() {
   async function chatAbout(ids: string[], title?: string) {
     setStartingChat(true);
     try {
-      router.push(`/chat/${await createChat(ids, title)}`);
+      router.push(`/chat/${await openChatFor(ids, title)}`);
     } finally {
       setStartingChat(false);
     }

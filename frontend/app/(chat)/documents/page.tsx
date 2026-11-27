@@ -63,9 +63,9 @@ function DocumentsInner() {
     renameDocument,
     retryDocument,
     addDocumentFromUrl,
-    createChat,
+    openChatFor,
     createWorkspace,
-    createWorkspaceChat,
+    openWorkspaceChat,
     deleteWorkspace,
     addDocumentToWorkspace,
     removeDocumentFromWorkspace,
@@ -268,7 +268,7 @@ function DocumentsInner() {
                           <BookOpen className="h-3.5 w-3.5" /> Open
                         </button>
                         <button
-                          onClick={() => act(`chat:${d.id}`, async () => router.push(`/chat/${await createChat([d.id], d.filename)}`))}
+                          onClick={() => act(`chat:${d.id}`, async () => router.push(`/chat/${await openChatFor([d.id], d.filename)}`))}
                           disabled={busy === `chat:${d.id}`}
                           className="hidden items-center gap-1.5 rounded-lg border border-neutral-300 px-3 py-1.5 text-[13px] font-medium hover:bg-neutral-50 sm:flex dark:border-neutral-700 dark:hover:bg-neutral-800"
                         >
@@ -319,7 +319,7 @@ function DocumentsInner() {
                     <span className="text-[12px] text-neutral-500">{w.document_count} document{w.document_count === 1 ? "" : "s"}</span>
                   </span>
                   <button
-                    onClick={() => act(`ws:${w.id}`, async () => router.push(`/chat/${await createWorkspaceChat(w.id)}`))}
+                    onClick={() => act(`ws:${w.id}`, async () => router.push(`/chat/${await openWorkspaceChat(w.id)}`))}
                     disabled={busy === `ws:${w.id}` || w.document_count === 0}
                     className="flex items-center gap-1 rounded-lg bg-neutral-900 px-2.5 py-1.5 text-[12px] font-medium text-white disabled:opacity-40 dark:bg-white dark:text-neutral-900"
                   >

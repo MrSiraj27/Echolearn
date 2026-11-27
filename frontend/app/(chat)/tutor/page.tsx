@@ -9,9 +9,9 @@ import { useChatStore } from "@/lib/chat-store";
 import { TutorLanguage, TutorLevel, TutorSession, TutorSessionListItem } from "@/lib/types";
 
 const LEVELS: { value: TutorLevel; label: string; hint: string }[] = [
-  { value: "beginner", label: "Beginner", hint: "Smaller steps, simpler questions" },
-  { value: "intermediate", label: "Intermediate", hint: "A balanced mix" },
-  { value: "exam_ready", label: "Exam-ready", hint: "Fewer, harder application questions" },
+  { value: "beginner", label: "Beginner", hint: "No jargon, very simple steps" },
+  { value: "intermediate", label: "Intermediate", hint: "Plain words, key terms explained" },
+  { value: "exam_ready", label: "Exam-ready", hint: "Simple but precise, with the terms and formulas you need" },
 ];
 const LANGUAGES: { value: TutorLanguage; label: string }[] = [
   { value: "en", label: "English" },
@@ -26,7 +26,14 @@ interface Quota {
   resets_in_human: string | null;
 }
 
-const STATUS_LABEL: Record<string, string> = { active: "In progress", completed: "Completed" };
+function when(iso: string) {
+  const d = new Date(iso);
+  const days = Math.floor((Date.now() - d.getTime()) / 86400000);
+  if (days < 1) return "today";
+  if (days < 2) return "yesterday";
+  if (days < 7) return `${days} days ago`;
+  return d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
 
 function TutorStart() {
   const router = useRouter();
@@ -161,10 +168,50 @@ function TutorStart() {
             <h1 className="text-2xl font-semibold tracking-tight text-neutral-900 dark:text-neutral-100">Tutor mode</h1>
           </div>
           <p className="text-sm text-neutral-500 dark:text-neutral-400 mb-6">
-            Learn by answering. Your tutor asks questions from your own notes, gives hints step by step, and checks you
-            understood. Stuck? Tap <span className="font-medium">Just tell me</span> any time, no questions asked.
+            Pick a topic and your tutor explains it in the simplest possible way, using your own notes. Then ask anything
+            you didn&apos;t understand: it remembers the whole conversation and answers from your documents.
           </p>
 
+          {sessions.length > 0 && (
+            <section className="mb-8" aria-label="Your tutor chats">
+              <h2 className="mb-3 text-sm font-semibold text-neutral-900 dark:text-neutral-100">Continue where you left off</h2>
+              <div className="space-y-2">
+                {sessions.map((s) => (
+                  <div
+                    key={s.id}
+                    className="flex items-center gap-3 rounded-xl border border-neutral-200 px-4 py-3 transition-colors hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-900/60"
+                  >
+                    <Link href={`/tutor/${s.id}`} className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-neutral-900 dark:text-neutral-100">{s.topic}</p>
+                      {s.preview && <p className="truncate text-xs text-neutral-500 dark:text-neutral-400">{s.preview}</p>}
+                      <p className="text-[11px] text-neutral-400">
+                        {s.turn_count} question{s.turn_count === 1 ? "" : "s"} · last used {when(s.last_activity_at ?? s.created_at)}
+                        {s.mode === "lesson" ? " · older format" : ""}
+                      </p>
+                    </Link>
+                    {s.mode === "chat" && (
+                      <Link
+                        href={`/tutor/${s.id}`}
+                        className="shrink-0 rounded-lg bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white dark:bg-neutral-100 dark:text-neutral-900"
+                      >
+                        Continue
+                      </Link>
+                    )}
+                    <button
+                      onClick={() => remove(s)}
+                      disabled={deletingId === s.id}
+                      aria-label="Delete chat"
+                      className="shrink-0 p-1 text-neutral-400 hover:text-red-600 dark:hover:text-red-400"
+                    >
+                      {deletingId === s.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <h2 className="mb-3 text-sm font-semibold text-neutral-900 dark:text-neutral-100">Learn a new topic</h2>
           <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 p-5 space-y-5">
             <div>
               <label className="text-xs font-medium text-neutral-600 dark:text-neutral-400 mb-1.5 block">
@@ -286,40 +333,11 @@ function TutorStart() {
                 className="shrink-0 flex items-center gap-1.5 text-sm font-medium bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 rounded-lg px-4 py-2 hover:bg-neutral-800 dark:hover:bg-white transition-colors disabled:opacity-60"
               >
                 {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-                {loading ? "Preparing your lesson…" : "Start session"}
+                {loading ? "Checking your documents…" : "Explain this topic"}
               </button>
             </div>
           </div>
 
-          <h2 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 mt-10 mb-3">Past sessions</h2>
-          {sessions.length === 0 ? (
-            <p className="text-xs text-neutral-400">No sessions yet.</p>
-          ) : (
-            <div className="space-y-2">
-              {sessions.map((s) => (
-                <div
-                  key={s.id}
-                  className="flex items-center gap-3 rounded-xl border border-neutral-200 dark:border-neutral-800 px-4 py-3 hover:bg-neutral-50 dark:hover:bg-neutral-900/60 transition-colors"
-                >
-                  <Link href={`/tutor/${s.id}`} className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-neutral-900 dark:text-neutral-100 truncate">{s.topic}</p>
-                    <p className="text-xs text-neutral-400">
-                      {STATUS_LABEL[s.status]} · {s.mastered_count} of {s.total_concepts} mastered ·{" "}
-                      {new Date(s.created_at).toLocaleDateString()}
-                    </p>
-                  </Link>
-                  <button
-                    onClick={() => remove(s)}
-                    disabled={deletingId === s.id}
-                    aria-label="Delete session"
-                    className="text-neutral-400 hover:text-red-600 dark:hover:text-red-400 p-1 shrink-0"
-                  >
-                    {deletingId === s.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
         </div>
       </main>
     </>

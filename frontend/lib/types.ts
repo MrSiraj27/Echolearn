@@ -44,6 +44,11 @@ export interface ChatItem {
   title: string | null;
   created_at: string;
   preview: string | null;
+  /** When the chat was last used (latest message, or creation). */
+  last_activity_at?: string | null;
+  /** The documents this chat answers from (empty for a workspace chat). */
+  document_ids?: string[];
+  workspace_id?: string | null;
 }
 
 export type MessageRole = "user" | "assistant";
@@ -647,6 +652,8 @@ export interface TutorSession {
   summary: TutorSummary | null;
   progress: TutorProgress;
   finished: boolean;
+  /** "chat": explain the topic, then answer questions; "lesson": the older question-and-hint format. */
+  mode: "chat" | "lesson";
   turns: TutorTurn[];
 }
 
@@ -660,6 +667,11 @@ export interface TutorSessionListItem {
   mastered_count: number;
   total_concepts: number;
   created_at: string;
+  /** When the chat was last used. */
+  last_activity_at: string | null;
+  /** The last message, shortened. */
+  preview: string | null;
+  mode: "chat" | "lesson";
 }
 
 // ---- Document reader ----

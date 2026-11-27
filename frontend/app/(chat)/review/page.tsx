@@ -18,7 +18,7 @@ interface GradedCard {
 
 export default function ReviewPage() {
   const router = useRouter();
-  const { createChat } = useChatStore();
+  const openChatFor = useChatStore((s) => s.openChatFor);
   const [loading, setLoading] = useState(true);
   const [cards, setCards] = useState<ReviewCardWithState[]>([]);
   const [totalDue, setTotalDue] = useState(0);
@@ -68,7 +68,7 @@ export default function ReviewPage() {
   async function jumpToSource(card: ReviewCardWithState) {
     setStartingChatFor(card.id);
     try {
-      const chatId = await createChat([card.document_id]);
+      const chatId = await openChatFor([card.document_id]);
       router.push(`/chat/${chatId}`);
     } finally {
       setStartingChatFor(null);
