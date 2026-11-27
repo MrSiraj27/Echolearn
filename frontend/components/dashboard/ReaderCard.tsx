@@ -19,6 +19,7 @@ import {
 import { api, ApiError, getMediaUrl } from "@/lib/api";
 import { findMatches, formatPages, locateSelection, type HighlightRange } from "@/lib/reader";
 import ReadableText from "@/components/reader/ReadableText";
+import ReadPageAloud from "@/components/reader/ReadPageAloud";
 import type { DocumentItem, DocumentPagesResponse } from "@/lib/types";
 
 const ZOOMS = [0.85, 1, 1.15, 1.3];
@@ -136,6 +137,15 @@ export default function ReaderCard({
           <button onClick={() => setFindOpen((v) => !v)} className="rounded-lg p-2 text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800" aria-label="Find in document" aria-pressed={findOpen}>
             <Search className="h-4 w-4" />
           </button>
+          {doc && page && page.text.trim() && (
+            <ReadPageAloud
+              key={`${doc.id}:${page.page_number}`}
+              pageKey={`${doc.id}:${page.page_number}`}
+              text={page.text}
+              blocks={page.blocks}
+              compact
+            />
+          )}
           {doc && (
             <Link href={`/read/${doc.id}?page=${pageNumber}`} className="rounded-lg p-2 text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800" aria-label="Open full reader" title="Open full reader">
               <Expand className="h-4 w-4" />

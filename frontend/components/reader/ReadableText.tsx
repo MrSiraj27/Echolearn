@@ -38,13 +38,13 @@ export default function ReadableText({
         );
         if (b.kind === "heading")
           return (
-            <h3 key={bi} className="pt-[0.4em] font-serif text-[1.15em] font-semibold leading-snug tracking-[-0.01em] text-neutral-950 dark:text-neutral-50">
+            <h3 key={bi} className="pt-[0.6em] font-sans text-[1.2em] font-semibold leading-snug tracking-[-0.015em] text-neutral-950 dark:text-neutral-50">
               {body}
             </h3>
           );
         if (b.kind === "list")
           return (
-            <p key={bi} className="whitespace-pre-line pl-1 font-serif leading-[1.9] text-neutral-800 dark:text-neutral-200">
+            <p key={bi} className="whitespace-pre-line pl-1 font-sans leading-[1.9] text-neutral-900 dark:text-neutral-100">
               {body}
             </p>
           );
@@ -58,7 +58,7 @@ export default function ReadableText({
             </pre>
           );
         return (
-          <p key={bi} className="text-pretty hyphens-auto font-serif leading-[1.75] text-neutral-800 dark:text-neutral-200">
+          <p key={bi} className="text-pretty font-sans leading-[1.8] tracking-[0.003em] text-neutral-900 dark:text-neutral-100">
             {body}
           </p>
         );

@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import ExplanationPanel, { type ExplanationThread } from "@/components/reader/ExplanationPanel";
 import ReadableText from "@/components/reader/ReadableText";
+import ReadPageAloud from "@/components/reader/ReadPageAloud";
 import { api, ApiError, getMediaUrl } from "@/lib/api";
 import { useChatStore } from "@/lib/chat-store";
 import {
@@ -48,7 +49,7 @@ function isTypingTarget(el: EventTarget | null): boolean {
 export default function ReaderPage() {
   const { documentId } = useParams<{ documentId: string }>();
   const router = useRouter();
-  const createChat = useChatStore((s) => s.createChat);
+  const openChatFor = useChatStore((s) => s.openChatFor);
 
   const [doc, setDoc] = useState<DocumentPagesResponse | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -250,7 +251,7 @@ export default function ReaderPage() {
     if (!doc || startingChat) return;
     setStartingChat(true);
     try {
-      const chatId = await createChat([doc.document_id], doc.filename);
+      const chatId = await openChatFor([doc.document_id], doc.filename);
       router.push(`/chat/${chatId}`);
     } catch {
       setStartingChat(false);
@@ -399,6 +400,10 @@ export default function ReaderPage() {
                     <ChevronRight className="h-3.5 w-3.5" />
                   </button>
                 </div>
+              )}
+
+              {view === "text" && page && (
+                <ReadPageAloud key={`${documentId}:${page.page_number}`} pageKey={`${documentId}:${page.page_number}`} text={page.text} blocks={page.blocks} />
               )}
 
               {view === "text" && (

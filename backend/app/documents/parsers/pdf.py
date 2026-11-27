@@ -1,4 +1,5 @@
 import logging
+import re
 import time
 
 import pdfplumber
@@ -48,13 +49,81 @@ def parse_pdf(file_path: str) -> list[ParsedPage]:
         ) from exc
 
 
+_WORD = re.compile(r"[A-Za-z]+")
+_COMMON_SHORT = frozenset("a i o an as at be by do go he if in is it me my no of on or so to up us we am id ok re vs".split())
+# A tighter gap threshold for "this is a space". Many typeset PDFs (LaTeX books especially)
+# set word gaps narrower than pdfplumber's default of 3pt, which glues words together
+# ("Therearemanydifferentrankings"); 1.5pt separates them. Other PDFs kern letters loosely
+# enough that 1.5pt splits words instead, so each file is tested before choosing.
+_TIGHT_SPACING = {"x_tolerance": 1.5}
+_SPACING_SAMPLE_PAGES = 12
+
+
+def _spacing_score(text: str) -> int:
+    """Lower is better: glued words (very long letter runs) weigh most, stray fragments less."""
+    words = _WORD.findall(text)
+    glued = sum(1 for w in words if len(w) >= 18)
+    broken = sum(1 for w in words if len(w) <= 2 and w.lower() not in _COMMON_SHORT)
+    return glued * 5 + broken
+
+
+_SPACE_BEFORE_PUNCT = re.compile(r"\s[,.;:)\]]")
+_SPACE_AFTER_OPEN = re.compile(r"[(\[]\s")
+_NO_SPACE = re.compile(r"\s+")
+
+
+def _line_score(line: str) -> int:
+    """Like _spacing_score, plus the stray spaces that tight spacing puts into code
+    ("plt . plot (x , y)") - a space before a comma or after an opening bracket."""
+    return _spacing_score(line) + 2 * (len(_SPACE_BEFORE_PUNCT.findall(line)) + len(_SPACE_AFTER_OPEN.findall(line)))
+
+
+def _merge_spacing(default_text: str, tight_text: str) -> str:
+    """Per line, keep whichever extraction reads better. Prose that the default glues together
+    ("Therearemanydifferentrankings") takes the tight line; code, which tight spacing breaks
+    apart ("matplotlib . pyplot"), keeps the default line. Lines are matched only when they
+    hold the same characters; otherwise the tight page is used as it is."""
+    d_lines, t_lines = default_text.split("\n"), tight_text.split("\n")
+    if len(d_lines) != len(t_lines):
+        return tight_text
+    out = []
+    for d, t in zip(d_lines, t_lines):
+        if _NO_SPACE.sub("", d) != _NO_SPACE.sub("", t):
+            out.append(t)
+        else:
+            out.append(t if _line_score(t) < _line_score(d) else d)
+    return "\n".join(out)
+
+
+def _extract_page_text(page, spacing: dict) -> str:
+    default_text = page.extract_text() or ""
+    if not spacing:
+        return default_text
+    return _merge_spacing(default_text, page.extract_text(**spacing) or "")
+
+
+def _choose_spacing(pdf) -> dict:
+    """The extract_text settings that read best for this file: the default or tighter spacing."""
+    n = len(pdf.pages)
+    sample = sorted(set(range(0, n, max(1, n // _SPACING_SAMPLE_PAGES))))[:_SPACING_SAMPLE_PAGES]
+    default = tight = 0
+    for i in sample:
+        page = pdf.pages[i]
+        default += _spacing_score(page.extract_text() or "")
+        tight += _spacing_score(page.extract_text(**_TIGHT_SPACING) or "")
+    return _TIGHT_SPACING if tight < default else {}
+
+
 def _parse_pdf(file_path: str) -> list[ParsedPage]:
     pages: list[ParsedPage] = []
 
     with pdfplumber.open(file_path) as pdf:
         if not pdf.pages:
             raise DocumentParseError("This PDF has no pages.")
-        texts = [(page.extract_text() or "").strip() for page in pdf.pages]
+        spacing = _choose_spacing(pdf)
+        if spacing:
+            logger.info("Using tighter word spacing for %s", file_path)
+        texts = [_extract_page_text(page, spacing).strip() for page in pdf.pages]
         sparse = [i for i, text in enumerate(texts) if len(text) < MIN_TEXT_LENGTH_BEFORE_OCR]
         is_scanned = bool(texts) and len(sparse) / len(texts) >= SCANNED_PAGE_RATIO
 
