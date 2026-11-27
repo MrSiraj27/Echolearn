@@ -36,7 +36,7 @@ from app.practice.constants import (
     STANDARD_FORMAT_NOTE,
 )
 from app.practice.json_utils import extract_json
-from app.rag.llm import chat_completion
+from app.rag.llm import LLMBusyError, chat_completion
 from app.rag.pattern_analyzer import finalize_sections, merge_patterns, normalize_sections
 from app.rag.quiz_generator import _sample_chunks
 from app.rag.vectorstore import get_all_chunks
@@ -622,6 +622,8 @@ def _run_verifier(batch: list[dict], chunk_by_id: dict[str, dict], user_id) -> d
                 purpose="practice_paper_verification",
                 user_id=user_id,
             )
+        except LLMBusyError:
+            raise  # every provider is rate-limited: say so, don't count it as "unsupported"
         except Exception:
             logger.warning("Practice paper verifier call failed", exc_info=True)
             continue
@@ -806,6 +808,8 @@ def _generate_section(
                 purpose="practice_paper_generation",
                 user_id=user_id,
             )
+        except LLMBusyError:
+            raise
         except Exception:
             logger.warning("Practice paper section call failed", exc_info=True)
             stats["llm_call_failed"] += 1
@@ -890,7 +894,10 @@ def generate_practice_paper(
     prior: list[dict] = []
 
     for section in pattern_config["sections"]:
-        questions = _generate_section(section, context, chunk_by_id, prior, priority_topics, user_id, stats)
+        try:
+            questions = _generate_section(section, context, chunk_by_id, prior, priority_topics, user_id, stats)
+        except LLMBusyError as exc:
+            raise PaperGenerationError(LLMBusyError.USER_MESSAGE) from exc
         if len(questions) < section["count"]:
             logger.warning(
                 "Practice paper %r: section %r short (%d/%d). Generation/grounding stats: %s",
