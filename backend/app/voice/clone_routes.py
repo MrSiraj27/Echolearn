@@ -37,7 +37,13 @@ from app.voice.text_cleanup import clean_text_for_speech
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/voice", tags=["voice-clone"])
+def _students_only(current_user: User = Depends(get_current_user)) -> None:
+    """Voice cloning ("My Voice") is a student feature; teacher accounts use the standard voices."""
+    if current_user.is_teacher:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="My Voice isn't available on teacher accounts.")
+
+
+router = APIRouter(prefix="/voice", tags=["voice-clone"], dependencies=[Depends(_students_only)])
 
 MIN_SAMPLE_SECONDS = 3
 MAX_SAMPLE_SECONDS = 20
@@ -267,7 +273,7 @@ def pregenerate_clone(user_id: uuid.UUID, message_id: uuid.UUID) -> None:
     db = SessionLocal()
     try:
         user = db.query(User).filter(User.id == user_id).first()
-        if not user or not user.voice_pregenerate or not user.cloned_voice_sample_hash:
+        if not user or user.is_teacher or not user.voice_pregenerate or not user.cloned_voice_sample_hash:
             return
         # Run the job inline: this thread is already off the request path.
         enqueue_clone(db, user, str(message_id), lambda fn, *args: fn(*args))

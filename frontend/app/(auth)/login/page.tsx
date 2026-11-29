@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, FormEvent } from "react";
+import { Suspense, useState, FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import AuthLayout from "@/components/AuthLayout";
 import { Button } from "@/components/ui/button";
@@ -11,9 +11,20 @@ import { Label } from "@/components/ui/label";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { Field, MotionForm, SubmitButton } from "@/components/motion-form";
+import { clearMe } from "@/lib/me";
 
 export default function LoginPage() {
+  // useSearchParams needs a Suspense boundary for the page to be prerendered.
+  return (
+    <Suspense>
+      <LoginForm />
+    </Suspense>
+  );
+}
+
+function LoginForm() {
   const router = useRouter();
+  const asTeacher = useSearchParams().get("role") === "teacher";
   const { login } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -30,9 +41,15 @@ export default function LoginPage() {
     setResendMessage(null);
     setLoading(true);
     try {
-      const data = await api.post<{ access_token: string }>("/auth/login", { email, password });
+      // The server refuses a teacher account on the student login and the other way round.
+      const data = await api.post<{ access_token: string }>("/auth/login", {
+        email,
+        password,
+        role: asTeacher ? "teacher" : "student",
+      });
       login(data.access_token);
-      router.push("/dashboard");
+      clearMe();
+      router.push(asTeacher ? "/lectures" : "/dashboard");
     } catch (err) {
       if (err instanceof ApiError && err.status === 403) {
         setNeedsVerification(true);
@@ -57,7 +74,29 @@ export default function LoginPage() {
   }
 
   return (
-    <AuthLayout title="Welcome back" subtitle="Log in to continue chatting with your documents.">
+    <AuthLayout
+      title={asTeacher ? "Teacher login" : "Welcome back"}
+      subtitle={asTeacher ? "Log in to prepare and teach your lectures." : "Log in to continue chatting with your documents."}
+    >
+      <div className="grid grid-cols-2 gap-1 rounded-xl bg-neutral-100 p-1 mb-5" role="tablist" aria-label="Account type">
+        {[
+          ["Student", "/login", !asTeacher],
+          ["Teacher", "/login?role=teacher", asTeacher],
+        ].map(([label, href, active]) => (
+          <Link
+            key={label as string}
+            href={href as string}
+            role="tab"
+            aria-selected={active as boolean}
+            onClick={() => setError(null)}
+            className={`rounded-lg py-2 text-center text-sm font-medium transition-colors ${
+              active ? "bg-white text-neutral-900 shadow-sm" : "text-neutral-500 hover:text-neutral-800"
+            }`}
+          >
+            {label as string} login
+          </Link>
+        ))}
+      </div>
       <MotionForm onSubmit={handleSubmit} className="space-y-4">
         <Field>
           <Label htmlFor="email">Email</Label>
@@ -103,10 +142,11 @@ export default function LoginPage() {
       </MotionForm>
       <p className="text-sm text-neutral-500 mt-6 text-center">
         Don&apos;t have an account?{" "}
-        <Link href="/signup" className="font-medium underline underline-offset-4 text-neutral-900">
+        <Link href={asTeacher ? "/signup?role=teacher" : "/signup"} className="font-medium underline underline-offset-4 text-neutral-900">
           Sign up
         </Link>
       </p>
+
     </AuthLayout>
   );
 }

@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>How EchoLearn Works</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap">
+<style>
+/* Layout: chapter tabs on top; a step map on the left and one animated stage on the right (stacked on phones). */
+:root{
+  --bg:#eef2f3; --card:#ffffff; --ink:#142229; --muted:#4f626b; --line:#d3dde0; --soft:#f4f7f8;
+  --you:#2b62b8; --you-bg:#e7eefb;
+  --srv:#0b766b; --srv-bg:#def1ee;
+  --data:#8a5a00; --data-bg:#fbefd2;
+  --ai:#a8393f; --ai-bg:#fbe7e8;
+  --pc:#46701b; --pc-bg:#e8f2dc;
+  --dot:#d9631e;
+  --serif:"Source Serif 4",Georgia,serif;
+  --sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",Consolas,monospace;
+  --beat:.9s;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f171b; --card:#18232a; --ink:#e8f0f2; --muted:#9fb2ba; --line:#2d3d46; --soft:#1f2c34;
+  --you:#8db4f5; --you-bg:#1c2c4a; --srv:#5fd0c1; --srv-bg:#123833; --data:#efc25c; --data-bg:#3a2d0c;
+  --ai:#f39ca0; --ai-bg:#41191d; --pc:#a8d577; --pc-bg:#223312; --dot:#ff8a45; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f171b; --card:#18232a; --ink:#e8f0f2; --muted:#9fb2ba; --line:#2d3d46; --soft:#1f2c34;
+  --you:#8db4f5; --you-bg:#1c2c4a; --srv:#5fd0c1; --srv-bg:#123833; --data:#efc25c; --data-bg:#3a2d0c;
+  --ai:#f39ca0; --ai-bg:#41191d; --pc:#a8d577; --pc-bg:#223312; --dot:#ff8a45; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans)}
+.wrap{max-width:1080px;margin:0 auto;padding-block:24px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+h1{font:700 clamp(28px,5vw,40px)/1.15 var(--serif);margin:0;text-wrap:balance}
+h2{font:700 clamp(21px,3.4vw,27px)/1.25 var(--serif);margin:0;text-wrap:balance}
+p{margin:0}
+.lead{color:var(--muted);max-width:62ch}
+button,select{font:600 14px var(--sans);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 14px;cursor:pointer}
+button:hover{border-color:var(--srv)}
+button:focus-visible,select:focus-visible{outline:3px solid var(--dot);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.primary{background:var(--srv);border-color:var(--srv);color:var(--card);min-width:104px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tabs button{border-radius:999px}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;align-items:center;color:var(--muted)}
+.key{padding:2px 10px;border-radius:6px;font-weight:600}
+.you{--c:var(--you);--cb:var(--you-bg)} .srv{--c:var(--srv);--cb:var(--srv-bg)} .data{--c:var(--data);--cb:var(--data-bg)}
+.ai{--c:var(--ai);--cb:var(--ai-bg)} .pc{--c:var(--pc);--cb:var(--pc-bg)} .plain{--c:var(--muted);--cb:var(--soft)}
+.key{background:var(--cb);color:var(--c)}
+.main{display:grid;grid-template-columns:230px minmax(0,1fr);gap:16px;align-items:start}
+.map{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.map li{position:relative;padding-bottom:6px}
+.map li:not(:last-child)::after{content:"";position:absolute;left:21px;top:38px;bottom:-4px;width:2px;background:var(--line)}
+.map li.done:not(:last-child)::after{background:var(--srv)}
+.map button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:transparent;border-color:transparent;padding:7px 8px;font-weight:500;line-height:1.35}
+.map .n{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);background:var(--card);font:500 13px var(--mono);position:relative;z-index:1}
+.map li.done .n{border-color:var(--srv);color:var(--srv)}
+.map li.on button{background:var(--card);border-color:var(--line);font-weight:700}
+.map li.on .n{background:var(--dot);border-color:var(--dot);color:var(--card);animation:ping 1.8s ease-out infinite}
+@keyframes ping{0%{box-shadow:0 0 0 0 var(--dot)}100%{box-shadow:0 0 0 10px transparent}}
+.stage{background:var(--card);border:1px solid var(--line);border-radius:14px;min-width:0;overflow:hidden}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.bar .count{margin-left:auto;font:500 13px var(--mono);color:var(--muted)}
+.progress{height:4px;background:var(--soft)}
+.progress i{display:block;height:100%;width:0;background:var(--dot)}
+.body{padding:20px;display:flex;flex-direction:column;gap:16px}
+.explain{font-size:17px;max-width:64ch}
+.visual{background:var(--soft);border-radius:10px;padding:20px 16px;min-height:270px;display:flex;flex-direction:column;justify-content:center;gap:14px}
+.say{border:1px dashed var(--srv);border-radius:10px;padding:12px 14px;font-size:15px}
+.say b{display:block;font-size:13px;color:var(--srv)}
+.a{animation:rise .8s ease both;animation-delay:calc(var(--i,0) * var(--beat))}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.node{background:var(--cb);border:2px solid var(--c);border-radius:10px;padding:10px 12px;min-width:0}
+.node small{display:block;color:var(--c);font-weight:700;font-size:12px}
+.node b{display:block;line-height:1.35}
+.node span{display:block;font-size:13px;color:var(--muted);line-height:1.45}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;justify-content:center;gap:6px}
+.flow .node{flex:1 1 130px;max-width:210px}
+.arrow{flex:0 0 38px;align-self:center;height:3px;background:var(--line);position:relative;border-radius:2px}
+.arrow::after{content:"";position:absolute;right:-2px;top:-4px;border-left:8px solid var(--muted);border-top:5.5px solid transparent;border-bottom:5.5px solid transparent}
+.arrow::before{content:"";position:absolute;top:-4px;left:0;width:11px;height:11px;border-radius:50%;background:var(--dot);animation:travel 2.4s linear infinite;animation-delay:calc(var(--i,0) * var(--beat))}
+@keyframes travel{0%{left:0;opacity:0}15%{opacity:1}85%{opacity:1}100%{left:calc(100% - 11px);opacity:0}}
+.down{width:3px;height:30px;margin:0 auto;background:var(--line);position:relative}
+.down::before{content:"";position:absolute;left:-4px;width:11px;height:11px;border-radius:50%;background:var(--dot);animation:fall 2.4s linear infinite;animation-delay:calc(var(--i,0) * var(--beat))}
+@keyframes fall{0%{top:0;opacity:0}15%{opacity:1}85%{opacity:1}100%{top:19px;opacity:0}}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.cap{font-size:13px;color:var(--muted);text-align:center}
+.page{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px 14px;font:13px/1.8 var(--mono);max-width:520px;width:100%;margin:0 auto}
+mark{background:var(--data-bg);color:var(--data);border-radius:3px;padding:0 2px}
+.nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:5px}
+.nums code{font:500 12px var(--mono);background:var(--pc-bg);color:var(--pc);border-radius:5px;padding:5px 0;text-align:center}
+.space{position:relative;height:270px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.pt{position:absolute;transform:translate(-8px,-8px);display:flex;gap:6px;align-items:center;font-size:13px;line-height:1.2;max-width:46%}
+.pt i{flex:none;width:16px;height:16px;border-radius:50%;background:var(--c)}
+.pt.q i{background:var(--dot);animation:ping 1.8s ease-out infinite}
+.chat{display:flex;flex-direction:column;gap:10px;max-width:580px;width:100%;margin:0 auto}
+.msg{padding:10px 14px;border-radius:12px;background:var(--cb);border:1px solid var(--c);max-width:88%;font-size:15px}
+.msg.me{align-self:flex-end}
+.msg small{display:block;font-weight:700;color:var(--c);font-size:12px}
+.chip{display:inline-block;background:var(--data-bg);color:var(--data);border-radius:6px;padding:1px 9px;font-size:12px;font-weight:600;margin:6px 6px 0 0}
+.list{display:flex;flex-direction:column;gap:6px}
+.list h3{margin:0;font-size:14px}
+.row{background:var(--card);border:1px solid var(--line);border-radius:7px;padding:6px 10px;font-size:13px;display:flex;justify-content:space-between;gap:10px}
+.row code{font:500 12px var(--mono);color:var(--srv);white-space:nowrap}
+.rating{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px}
+.stats b{display:block;font:700 24px var(--serif);font-variant-numeric:tabular-nums}
+.stats span{font-size:12px;color:var(--muted)}
+.words{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.words div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:14px}
+.words b{display:block;font:700 18px var(--serif)}
+/* longer flows, and every flow on narrow screens, run top to bottom */
+.flow.col{flex-direction:column;align-items:center}
+.flow.col .node{flex:0 0 auto;width:100%;max-width:340px}
+.flow.col .arrow{flex:0 0 26px;width:3px;height:26px}
+.flow.col .arrow::after{right:-4px;top:auto;bottom:-2px;border-top:8px solid var(--muted);border-bottom:0;border-left:5.5px solid transparent;border-right:5.5px solid transparent}
+.flow.col .arrow::before{left:-4px;animation-name:fall}
+@media (max-width:900px){
+  .flow{flex-direction:column;align-items:center}
+  .flow .node{flex:0 0 auto;width:100%;max-width:340px}
+  .flow .arrow{flex:0 0 26px;width:3px;height:26px}
+  .flow .arrow::after{right:-4px;top:auto;bottom:-2px;border-top:8px solid var(--muted);border-bottom:0;border-left:5.5px solid transparent;border-right:5.5px solid transparent}
+  .flow .arrow::before{left:-4px;animation-name:fall}
+}
+@media (max-width:760px){
+  .main{grid-template-columns:minmax(0,1fr)}
+  .stage{order:-1}
+  .body{padding:16px}
+}
+@media (prefers-reduced-motion:reduce){.a,.map li.on .n,.pt.q i{animation:none}.arrow::before,.down::before{display:none}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>How EchoLearn Works</h1>
+    <p class="lead">EchoLearn is a study app. You give it your own books and lectures, and it answers, teaches and tests you from them. Press <b>Play</b>, or use <b>Next</b> to go at your own speed.</p>
+  </header>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Chapters"></nav>
+  <div class="legend">Colour labels:
+    <span class="key you">Your screen</span><span class="key srv">Backend server</span><span class="key data">Saved data</span><span class="key ai">Online AI service</span><span class="key pc">AI model on the PC</span>
+  </div>
+  <div class="main">
+    <ol class="map" id="map"></ol>
+    <section class="stage">
+      <div class="bar">
+        <button id="play" class="primary">Play</button>
+        <button id="back">Back</button>
+        <button id="next">Next</button>
+        <button id="replay">Replay</button>
+        <select id="speed" aria-label="Speed"><option value="vslow">Very slow</option><option value="slow" selected>Slow</option><option value="normal">Normal</option></select>
+        <span class="count" id="count"></span>
+      </div>
+      <div class="progress"><i id="prog"></i></div>
+      <div class="body">
+        <h2 id="title"></h2>
+        <p class="explain" id="explain"></p>
+        <div class="visual" id="visual"></div>
+        <div class="say"><b>This chapter in one line (you can say this to the panel)</b><span id="say"></span></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function(){
+const A=i=>`class="a" style="--i:${i}"`;
+const node=(c,i,k,t,s)=>`<div class="node ${c} a" style="--i:${i}"><small>${k}</small><b>${t}</b>${s?`<span>${s}</span>`:''}</div>`;
+const flow=(items,start=0)=>`<div class="flow${items.length>3?' col':''}">${items.map((x,n)=>(n?`<div class="arrow a" style="--i:${start+n*2-1}"></div>`:'')+node(x[0],start+n*2,x[1],x[2],x[3])).join('')}</div>`;
+const grid=(items,start=0)=>`<div class="grid">${items.map((x,n)=>node(x[0],start+n,x[1],x[2],x[3])).join('')}</div>`;
+const down=i=>`<div class="down a" style="--i:${i}"></div>`;
+const cap=(i,t)=>`<p class="cap a" style="--i:${i}">${t}</p>`;
+const chat=items=>`<div class="chat">${items.map((m,n)=>`<div class="msg ${m[0]} a${m[0]==='you'?' me':''}" style="--i:${n*2}"><small>${m[1]}</small>${m[2]}</div>`).join('')}</div>`;
+const list=(title,rows,start)=>`<div class="list a" style="--i:${start}"><h3>${title}</h3>${rows.map((r,n)=>`<div class="row a" style="--i:${start+n+1}"><span>${r[0]}</span><code>${r[1]||''}</code></div>`).join('')}</div>`;
+const nums=['0.12','-0.48','0.05','0.91','-0.33','0.27','-0.07','0.64','0.18','-0.55','0.02','0.40','-0.21','0.73','-0.09','…'];
+
+const chapters=[
+{id:'overview',tab:'Big picture',say:'EchoLearn is a Next.js website that talks to a FastAPI backend, which stores your data and uses AI to answer only from your own material.',steps:[
+ {m:'You',t:'1. It starts with you',d:'You open EchoLearn in a web browser. Everything you see (buttons, chats, pages) is the frontend. It is built with Next.js and React.',v:()=>flow([['plain','Person','Student','Has books, slides, lectures'],['you','Frontend (website)','Browser','Next.js and React, port 3000']])},
+ {m:'Server',t:'2. The website asks the server',d:'The website does not think on its own. When you click something, it sends a request to the backend. The backend is the brain of the app. It is written in Python with FastAPI.',v:()=>flow([['you','Frontend','Website','You click "Send"'],['srv','Backend','FastAPI server','Checks who you are, then does the work (port 8000)']])+cap(3,'This conversation between website and server is called an API.')},
+ {m:'Storage',t:'3. The server saves things in three places',d:'Each kind of information has its own home, so it can be found again quickly.',v:()=>node('srv',0,'Backend','FastAPI server','')+down(1)+grid([['data','Database','PostgreSQL','Accounts, chats, quizzes, flashcards'],['data','Search store','ChromaDB','Small pieces of your documents, ready to search (Qdrant when hosted online)'],['data','File storage','Folder on disk','Your original uploaded files']],2)},
+ {m:'AI',t:'4. The server uses AI helpers',d:'Some AI runs online and some runs on your own computer. The server decides which one to call.',v:()=>grid([['ai','Writes answers','Groq','Main language model (gpt-oss)'],['ai','Backup writer','Google Gemini','Used if Groq fails or is busy'],['ai','Your cloned voice','Fish Audio','Only for "My Voice"']])+grid([['pc','Meaning to numbers','MiniLM','Powers search'],['pc','Speech to text','Whisper','Audio and video'],['pc','Picture to text','RapidOCR','Scans and photos'],['pc','Text to speech','Piper','Reads answers aloud']],3)},
+ {m:'Full loop',t:'5. The whole loop',d:'Almost every feature follows this same path: you ask, the server finds the right parts of your material, AI writes a result, and the result comes back to your screen.',v:()=>flow([['you','Step A','You ask'],['srv','Step B','Server receives'],['data','Step C','Finds your material'],['ai','Step D','AI writes'],['you','Step E','You see it']])}
+]},
+{id:'upload',tab:'Uploading',say:'On upload, EchoLearn extracts the text, cuts it into overlapping chunks, turns each chunk into a 384-number embedding and stores it for search.',steps:[
+ {m:'Choose a file',t:'1. You upload your material',d:'You can add documents, pictures, recordings or a video link. The server checks the file, saves it, and shows its status while it works.',v:()=>grid([['you','Documents','PDF, Word, PowerPoint'],['you','Plain data','Text and CSV'],['you','Pictures','Scans and photos'],['you','Sound','Audio, video, video link']])+down(4)+node('data',5,'Status shown on screen','Uploaded','Waiting to be read')},
+ {m:'Read the text',t:'2. The text is taken out',d:'A computer cannot search a file directly, so first the server reads the words out of it. Each file type has its own reader.',v:()=>grid([['srv','PDF / Word / slides','File readers','Pull out the text and tables, page by page'],['pc','Pictures','RapidOCR','Recognises letters in the image'],['pc','Audio and video','Whisper','Writes down what is spoken, with the time']])+down(3)+node('data',4,'Result','Text with page numbers or times','This is why answers can show their source')},
+ {m:'Cut into chunks',t:'3. The text is cut into small pieces',d:'A whole book is too big to give to an AI. So it is cut into chunks of about 1,000 characters. Neighbouring chunks share about 150 characters, so a sentence on the border is not lost.',v:()=>`<div class="page a">…A for loop repeats a block of code once for each item in a list. <mark>The variable takes the next item on every turn.</mark> When no items are left, the loop ends…</div>`+down(1)+grid([['data','Chunk 1 · page 12','…repeats a block of code for each item. <mark>The variable takes the next item on every turn.</mark>'],['data','Chunk 2 · page 12','<mark>The variable takes the next item on every turn.</mark> When no items are left, the loop ends…']],2)+cap(4,'The highlighted sentence is the overlap. It appears in both chunks.')},
+ {m:'Make embeddings',t:'4. Each chunk becomes numbers',d:'A small model called MiniLM turns every chunk into a list of 384 numbers. This list is called an embedding. It describes the meaning of the text.',v:()=>flow([['data','One chunk','"A for loop repeats code…"'],['pc','Model on the PC','MiniLM']])+down(3)+`<div class="nums">${nums.map((n,i)=>`<code class="a" style="--i:${4+i*.25}">${n}</code>`).join('')}</div>`+cap(9,'Example numbers. The real list has 384 of them.')},
+ {m:'Why numbers',t:'5. Similar meaning, nearby numbers',d:'Texts that mean similar things get similar numbers. You can picture them as points on a map. A question lands near the chunks that can answer it, even if it uses different words.',v:()=>`<div class="space">
+   <div class="pt data a" style="--i:0;left:14%;top:24%"><i></i>for loops</div>
+   <div class="pt data a" style="--i:1;left:26%;top:44%"><i></i>while loops</div>
+   <div class="pt data a" style="--i:2;left:68%;top:18%"><i></i>file reading</div>
+   <div class="pt data a" style="--i:3;left:62%;top:76%"><i></i>charts and plots</div>
+   <div class="pt q a" style="--i:5;left:12%;top:68%"><i></i><b>Question: "how do I repeat something?"</b></div></div>`+cap(7,'The question is closest to the loop chunks. A simplified picture of 384 directions.')},
+ {m:'Save and summarise',t:'6. Saved, summarised, ready',d:'The chunks and their numbers are saved in the search store. Then the AI writes a short summary and some suggested questions. Now the document is ready to chat with.',v:()=>flow([['data','Search store','ChromaDB saves chunks'],['ai','Groq','Writes summary and questions'],['you','Status','Ready','You can start asking']])}
+]},
+{id:'ask',tab:'Asking',say:'EchoLearn uses hybrid RAG: it searches your documents by meaning, keywords and reference numbers, checks relevance, and answers only from what it found, with page citations.',steps:[
+ {m:'Your question',t:'1. You ask a question',d:'Small talk like "hi" or "thanks" gets a ready reply at once. A real question goes into a set of steps built with LangGraph. This method is called RAG: first find, then write.',v:()=>chat([['you','You','How does it work?'],['srv','Server','This is a real question. Start the search steps.']])+flow([['srv','1','Rewrite'],['data','2','Search'],['ai','3','Check'],['ai','4','Answer']],4)},
+ {m:'Rewrite',t:'2. The question is made clear',d:'"It" means nothing to a search. A small AI model reads your chat so far, rewrites the question so it is complete, and adds a few other ways to say it.',v:()=>flow([['you','You typed','"How does it work?"','Earlier you talked about for loops'],['ai','Small model','Rewrites it'],['srv','Clear question','"How does a for loop work?"','Plus up to 3 other wordings']])},
+ {m:'Search 3 ways',t:'3. Search in three different ways',d:'One kind of search can miss things, so EchoLearn uses three together. This is called hybrid search.',v:()=>node('srv',0,'Clear question','"How does a for loop work?"','')+down(1)+grid([['data','Way 1','By meaning','Compares embeddings. Finds the same idea in different words.'],['data','Way 2','By keywords (BM25)','Finds the exact words. Rare words count more.'],['data','Way 3','By number','"page 12" or "question 5" is looked up directly and put on top.']],2)},
+ {m:'Merge results',t:'4. The lists are merged fairly',d:'The result lists are joined with Reciprocal Rank Fusion (RRF). A chunk gets points for its place in each list: 1 ÷ (60 + position), counting from 0. A chunk found high in both lists wins. The best 8 are kept.',v:()=>`<div class="grid">${list('Meaning search',[['Chunk A','1st'],['Chunk B','2nd'],['Chunk C','3rd']],0)}${list('Keyword search',[['Chunk C','1st'],['Chunk A','2nd']],4)}</div>`+down(7)+list('Merged ranking',[['1. Chunk A (in both, high)','1/60 + 1/61 = 0.0331'],['2. Chunk C (in both)','1/62 + 1/60 = 0.0328'],['3. Chunk B (in one only)','1/61 = 0.0164']],8)},
+ {m:'Check relevance',t:'5. Is this really useful?',d:'Before writing, the server checks that the chunks actually fit the question. If they do not, it says so honestly instead of guessing.',v:()=>node('data',0,'Found','Best chunks','')+down(1)+node('ai',2,'Check','Can these answer the question?','A very close match passes at once. Otherwise a small AI says yes or no.')+down(3)+grid([['srv','If yes','Write the answer','Go to the next step'],['plain','If no','"I couldn\'t find this in your document(s)"','No sources are shown']],4)},
+ {m:'Write answer',t:'6. The AI writes from your pages only',d:'The big model receives your question and the chosen chunks, with the rule to answer from them. The words appear on screen one by one while it writes.',v:()=>flow([['data','Input','Question + chunks'],['ai','Big model on Groq','gpt-oss-120b'],['you','Screen','Answer appears live']])+cap(5,'If Groq is busy, the server waits briefly and retries, then tries Gemini.')},
+ {m:'Show sources',t:'7. Answer with sources',d:'You see which file and page the answer came from, or the time in a recording. You also get two follow-up questions to try.',v:()=>chat([['you','You','How does a for loop work?'],['srv','EchoLearn','It runs the same block of code once for each item in a list, and stops when no items are left.<br><span class="chip">python-book.pdf · page 12</span>'],['plain','Suggested next','What is a while loop? · How do I stop a loop early?']])+cap(6,'Example answer.')}
+]},
+{id:'tutor',tab:'Tutor',say:'Tutor mode explains a chosen topic from your documents in simple words, then answers your questions while remembering the whole conversation.',steps:[
+ {m:'Pick a topic',t:'1. You choose what to learn',d:'You type a topic, choose your documents, your level and your language.',v:()=>grid([['you','Topic','"Plotting charts"'],['you','Material','Your Python book'],['you','Level','Beginner, intermediate or exam ready'],['you','Language','English, Urdu or Roman Urdu']])},
+ {m:'Explanation',t:'2. The tutor explains first',d:'It searches your documents for the topic, then writes an easy explanation of about 250 to 400 words.',v:()=>flow([['data','Search','Finds the topic in your pages'],['ai','AI tutor','Explains simply'],['you','Screen','Lesson with source pages']])},
+ {m:'Ask questions',t:'3. You ask, it answers',d:'Ask anything about the lesson. Answers are balanced: short for simple questions (about 60 to 120 words) and longer when needed (about 150 to 250).',v:()=>chat([['srv','Tutor','Today we will learn how to draw a chart. First you import the plotting library…'],['you','You','What does plt.show() do?'],['srv','Tutor','It opens the window and displays the chart you built.']])},
+ {m:'Memory',t:'4. It remembers the chat',d:'The tutor reads the recent conversation and a list of your earlier questions. So you can say "explain that again" and it knows what "that" is.',v:()=>chat([['you','You','Explain that again, with an example.'],['srv','Tutor (looks at the chat history)','Sure. About plt.show(): after plt.plot([1,2,3]), nothing appears until you call it.']])},
+ {m:'Continue later',t:'5. Leave and come back',d:'Every chat is saved in the database, both tutor chats and normal chats. Open it again and continue from where you stopped.',v:()=>flow([['you','Today','You close the app'],['data','Database','Chat stays saved'],['you','Another day','"Continue where you left off"']])}
+]},
+{id:'study',tab:'Study tools',say:'From the same documents, EchoLearn also builds quizzes, study plans, revision sheets and practice papers.',steps:[
+ {m:'Same recipe',t:'1. One recipe for all tools',d:'Each study tool takes pieces of your documents, gives the AI clear instructions, checks the reply, and saves it.',v:()=>flow([['data','Your chunks','Taken from across the document'],['ai','AI + instructions','Writes in a fixed format'],['srv','Server','Checks the format'],['data','Database','Saved for you']])},
+ {m:'Quizzes',t:'2. Quizzes',d:'The AI writes questions from your pages. You answer them and see your score and explanations. Every quiz question also becomes a flashcard.',v:()=>flow([['you','You pick','Document and settings'],['ai','AI','Writes questions'],['you','You answer','Score and explanations'],['data','Bonus','Saved as flashcards']])},
+ {m:'Study plan',t:'3. Study plan',d:'You give your exam date. The AI lists the topics, and the server spreads them over the days you have. You see a preview before saving.',v:()=>flow([['you','Input','Exam date + material'],['ai','AI','Breaks it into topics'],['srv','Scheduler','Places topics on days'],['you','Result','What to study today']])},
+ {m:'Revision sheet',t:'4. Revision sheet',d:'A short printable summary before the exam. It can pay extra attention to the cards you find hard.',v:()=>flow([['data','Material','Your documents + weak cards'],['ai','AI','Condenses the key points'],['you','Download','PDF sheet']])},
+ {m:'Practice paper',t:'5. Practice paper',d:'EchoLearn can look at the pattern of past exam papers and create a new paper in a similar style from your material.',v:()=>flow([['data','Past papers','Question pattern'],['ai','AI','New questions from your material'],['you','Download','Practice paper PDF']])}
+]},
+{id:'cards',tab:'Flashcards',say:'Flashcards use the SM-2 spaced repetition algorithm: cards you know come back later and cards you forget come back soon.',steps:[
+ {m:'Where cards come from',t:'1. Where cards come from',d:'A flashcard is a question on one side and the answer on the other. Repeated cards are skipped automatically.',v:()=>grid([['srv','Source 1','Your quizzes'],['srv','Source 2','Study plan sessions'],['you','Source 3','Cards you add yourself']])+down(3)+node('data',4,'Saved','Your flashcard deck','')},
+ {m:'The SM-2 rule',t:'2. The timing rule (SM-2)',d:'After you see the answer, you say how it went. That decides when the card returns.',v:()=>grid([['ai','You press','Forgot','Start again: back tomorrow'],['data','You press','Hard','It returns, but the gaps grow more slowly'],['pc','You press','Easy','The gaps grow faster']])+cap(4,'Successful gaps: 1 day, then 6 days, then the last gap × "ease". Ease starts at 2.5 and never goes below 1.3.')},
+ {m:'Try it yourself',t:'3. Try it yourself',d:'Press the buttons for one practice card and watch the next review date change. This uses the same rule as EchoLearn.',v:()=>`<div class="rating"><button data-q="1">Forgot</button><button data-q="3">Hard</button><button data-q="5">Easy</button><button data-q="0">Start over</button></div><div class="stats" id="smStats"></div><div class="list" id="smLog"></div>`,after:drawCard,hold:true}
+]},
+{id:'voice',tab:'Voice',say:'Answers can be read aloud with the Piper voice running locally, or in a cloned voice through Fish Audio.',steps:[
+ {m:'Listen button',t:'1. Press Listen',d:'Any answer, or a whole page in the reader, can be spoken. The server first cleans the text so symbols are not read out.',v:()=>flow([['you','You press','Listen or Read page'],['srv','Server','Cleans the text'],['plain','Next','Choose a voice']])},
+ {m:'Normal voice',t:'2. The normal voice',d:'Piper is a speech model that runs on the computer itself. Long text is read in small parts, so sound starts sooner.',v:()=>flow([['data','Text','Small parts'],['pc','Model on the PC','Piper'],['you','Speaker','You hear it']])+cap(5,'If the server voice is not available, the browser\'s own voice can be used.')},
+ {m:'My Voice',t:'3. My Voice (cloning)',d:'You record a sample of 3 to 20 seconds. When you press Listen, the sample and the text are sent to Fish Audio, which speaks the text in that voice. You can keep up to 5 voices.',v:()=>flow([['you','Once','Record your voice'],['srv','Server','Sends sample + text'],['ai','Online','Fish Audio'],['data','Cache','Audio is kept'],['you','Speaker','Your voice']])+cap(9,'Playing the same text again uses the kept audio.')}
+]},
+{id:'admin',tab:'Accounts & safety',say:'Users sign in securely, every request is checked on the server, plan limits control usage, and an admin panel manages the system.',steps:[
+ {m:'Sign in',t:'1. Signing in',d:'After you sign in, the server gives your browser a signed token, like an entry pass. It is shown with each request, so you only see your own data.',v:()=>flow([['you','You','Email and password'],['srv','Server','Checks them'],['data','Entry pass','Signed token (JWT)'],['you','Later requests','Pass is shown each time']])},
+ {m:'Plan limits',t:'2. Plans and limits',d:'Each user has a plan. Before costly work, the server checks the limit for that plan. An admin can give one user a different limit.',v:()=>grid([['data','Plan','Starter'],['data','Plan','Scholar'],['data','Plan','Institution']])+down(3)+flow([['you','Request','"Speak in my voice"'],['srv','Check','Is there allowance left?'],['plain','Result','Allow, or explain the limit']],4)},
+ {m:'Admin panel',t:'3. The admin panel',d:'A separate area for the people running EchoLearn.',v:()=>grid([['srv','Manage','Users'],['srv','Manage','Plans and limits'],['srv','Review','Flagged documents','Files matching chosen keywords are marked'],['srv','Watch','System activity and logs']])}
+]},
+{id:'words',tab:'Words to know',say:'RAG, embeddings, BM25, RRF, LangGraph and SM-2 are the six ideas the panel is most likely to ask about.',steps:[
+ {m:'Glossary',t:'Words to know',d:'Read these slowly. Each one appeared in an earlier chapter.',hold:true,v:()=>`<div class="words">${[
+  ['Frontend','The part you see and click.'],['Backend','The server that does the work.'],['API','The agreed way the website asks the server for things.'],
+  ['RAG','Find the right text first, then let AI write the answer from it.'],['Chunk','A small piece of a document.'],['Embedding','A list of numbers that describes meaning.'],
+  ['Vector store','Storage that finds the most similar embeddings.'],['Cosine similarity','A score for how closely two lists of numbers point the same way.'],['BM25','Keyword search that gives rare words more weight.'],
+  ['RRF','A fair way to merge several ranked lists.'],['LangGraph','A tool that arranges AI steps and chooses the next one.'],['SM-2','The rule that decides when a flashcard returns.']
+ ].map((w,i)=>`<div class="a" style="--i:${i*.5}"><b>${w[0]}</b>${w[1]}</div>`).join('')}</div>`}
+]}
+];
+
+const SPEED={vslow:{beat:1.3,hold:12},slow:{beat:.9,hold:8},normal:{beat:.5,hold:5}};
+const $=id=>document.getElementById(id);
+let c=0,s=0,playing=false,speed='slow',elapsed=0,duration=10,last=null,card,log;
+
+function resetCard(){card={rep:0,gap:0,ease:2.5,day:0};log=[]}
+resetCard();
+function review(q){
+  if(!q){resetCard();return}
+  if(q<3){card.rep=0;card.gap=1}else{card.gap=card.rep===0?1:card.rep===1?6:Math.round(card.gap*card.ease);card.rep++}
+  card.ease=Math.max(1.3,card.ease+(0.1-(5-q)*(0.08+(5-q)*0.02)));
+  const on=card.day;card.day+=card.gap;
+  log.push([`Day ${on}: you pressed ${q===1?'Forgot':q===3?'Hard':'Easy'}`,`next on day ${card.day}`]);
+}
+function drawCard(){
+  if(!$('smStats'))return;
+  $('smStats').innerHTML=[[card.gap?card.gap+(card.gap===1?' day':' days'):'Now','until next review'],[card.ease.toFixed(2),'ease'],[card.rep,'successes in a row']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+  $('smLog').innerHTML=log.length?log.slice(-5).map(r=>`<div class="row"><span>${r[0]}</span><code>${r[1]}</code></div>`).join(''):'<p class="cap">Card: "What does a for loop do?" Choose a button.</p>';
+}
+
+function render(){
+  const ch=chapters[c],st=ch.steps[s];
+  $('tabs').innerHTML=chapters.map((x,i)=>`<button role="tab" aria-selected="${i===c}" data-c="${i}">${x.tab}</button>`).join('');
+  $('map').innerHTML=ch.steps.map((x,i)=>`<li class="${i<s?'done':i===s?'on':''}"><button data-s="${i}" ${i===s?'aria-current="step"':''}><span class="n">${i+1}</span>${x.m}</button></li>`).join('');
+  $('title').textContent=st.t;$('explain').textContent=st.d;$('say').textContent=ch.say;
+  $('visual').innerHTML=st.v();if(st.after)st.after();
+  $('count').textContent=`Chapter ${c+1} of ${chapters.length} · Step ${s+1} of ${ch.steps.length}`;
+  $('back').disabled=c===0&&s===0;
+  $('next').disabled=c===chapters.length-1&&s===ch.steps.length-1;
+  let max=0;$('visual').querySelectorAll('.a').forEach(e=>max=Math.max(max,parseFloat(e.style.getPropertyValue('--i'))||0));
+  const sp=SPEED[speed];
+  duration=max*sp.beat+sp.hold+st.d.split(' ').length*(sp.hold/40);
+  elapsed=0;$('prog').style.width='0';
+}
+function setPlaying(p){playing=p;$('play').textContent=p?'Pause':'Play'}
+function go(nc,ns){c=nc;s=ns;render();try{history.replaceState(null,'','#'+chapters[c].id)}catch(e){}}
+function step(d){
+  let nc=c,ns=s+d;
+  if(ns>=chapters[nc].steps.length){if(nc===chapters.length-1)return false;nc++;ns=0}
+  if(ns<0){if(nc===0)return false;nc--;ns=chapters[nc].steps.length-1}
+  go(nc,ns);return true;
+}
+function tick(t){
+  if(playing&&last!==null){
+    elapsed+=Math.min(t-last,200)/1000;
+    $('prog').style.width=Math.min(100,elapsed/duration*100)+'%';
+    if(elapsed>=duration){ if(chapters[c].steps[s].hold||!step(1))setPlaying(false) }
+  }
+  last=t;requestAnimationFrame(tick);
+}
+$('play').onclick=()=>{
+  if(!playing){const end=c===chapters.length-1&&s===chapters[c].steps.length-1;if(end)go(0,0);else if(elapsed>=duration&&!step(1))go(0,0)}
+  setPlaying(!playing);
+};
+$('next').onclick=()=>step(1);
+$('back').onclick=()=>step(-1);
+$('replay').onclick=render;
+$('speed').onchange=e=>{speed=e.target.value;document.documentElement.style.setProperty('--beat',SPEED[speed].beat+'s');render()};
+$('tabs').onclick=e=>{const b=e.target.closest('[data-c]');if(b)go(+b.dataset.c,0)};
+$('map').onclick=e=>{const b=e.target.closest('[data-s]');if(b)go(c,+b.dataset.s)};
+$('visual').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b){setPlaying(false);review(+b.dataset.q);drawCard()}});
+document.addEventListener('keydown',e=>{
+  if(e.target.closest('select,input'))return;
+  if(e.key==='ArrowRight')step(1);else if(e.key==='ArrowLeft')step(-1);
+  else if(e.key===' '&&!e.target.closest('button')){e.preventDefault();$('play').click()}
+});
+function fromHash(){const i=chapters.findIndex(x=>'#'+x.id===location.hash);if(i>=0&&i!==c){c=i;s=0;render()}}
+window.addEventListener('hashchange',fromHash);
+const start=chapters.findIndex(x=>'#'+x.id===location.hash);if(start>=0)c=start;
+render();requestAnimationFrame(tick);
+})();
+</script>
+
+</body>
+</html>

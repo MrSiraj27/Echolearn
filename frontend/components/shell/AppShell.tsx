@@ -19,6 +19,7 @@ import {
   Menu,
   Moon,
   NotebookPen,
+  Presentation,
   ScrollText,
   Search,
   Settings,
@@ -34,20 +35,30 @@ import { useChatStore } from "@/lib/chat-store";
 import { clearMe, initial, useMe } from "@/lib/me";
 import { isReady } from "@/components/documents/docUi";
 
-const NAV = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, match: ["/dashboard"] },
-  { href: "/documents", label: "My Documents", icon: FileText, match: ["/documents"] },
-  { href: "/chat", label: "AI Assistant", icon: Sparkles, match: ["/chat"] },
-  { href: "/read", label: "Document Reader", icon: BookOpen, match: ["/read"] },
-  { href: "/tutor", label: "Tutor Mode", icon: GraduationCap, match: ["/tutor"] },
-  { href: "/quizzes", label: "Quizzes", icon: CircleCheckBig, match: ["/quizzes", "/quiz/", "/review"] },
-  { href: "/study-plans", label: "Study Plans", icon: CalendarCheck, match: ["/study-plans"] },
-  { href: "/practice-papers", label: "Practice Papers", icon: NotebookPen, match: ["/practice-papers"] },
-  { href: "/revision-sheets", label: "Revision Sheets", icon: ScrollText, match: ["/revision-sheets"] },
-  { href: "/analytics", label: "Analytics", icon: BarChart3, match: ["/analytics"] },
-  { href: "/settings#voice", label: "Voice & Listening", icon: Volume2, match: [] as string[] },
-  { href: "/settings", label: "Settings", icon: Settings, match: ["/settings"] },
+type Audience = "student" | "teacher" | "all";
+
+const NAV: { href: string; label: string; icon: typeof FileText; match: string[]; for: Audience }[] = [
+  { href: "/lectures", label: "Lecture Studio", icon: Presentation, match: ["/lectures"], for: "teacher" },
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, match: ["/dashboard"], for: "student" },
+  { href: "/documents", label: "My Documents", icon: FileText, match: ["/documents"], for: "all" },
+  { href: "/chat", label: "AI Assistant", icon: Sparkles, match: ["/chat"], for: "all" },
+  { href: "/read", label: "Document Reader", icon: BookOpen, match: ["/read"], for: "all" },
+  { href: "/tutor", label: "Tutor Mode", icon: GraduationCap, match: ["/tutor"], for: "student" },
+  { href: "/quizzes", label: "Quizzes", icon: CircleCheckBig, match: ["/quizzes", "/quiz/", "/review"], for: "student" },
+  { href: "/study-plans", label: "Study Plans", icon: CalendarCheck, match: ["/study-plans"], for: "student" },
+  { href: "/practice-papers", label: "Practice Papers", icon: NotebookPen, match: ["/practice-papers"], for: "student" },
+  { href: "/revision-sheets", label: "Revision Sheets", icon: ScrollText, match: ["/revision-sheets"], for: "student" },
+  { href: "/analytics", label: "Analytics", icon: BarChart3, match: ["/analytics"], for: "student" },
+  { href: "/settings#voice", label: "Voice & Listening", icon: Volume2, match: [], for: "all" },
+  { href: "/settings", label: "Settings", icon: Settings, match: ["/settings"], for: "all" },
 ];
+
+/** Pages only students use. A teacher who opens one (an old link, a bookmark) goes to Lecture Studio. */
+const STUDENT_ONLY = ["/dashboard", "/tutor", "/quizzes", "/quiz/", "/review", "/study-plans", "/practice-papers", "/revision-sheets", "/analytics"];
+
+export function homeFor(isTeacher: boolean | undefined): string {
+  return isTeacher ? "/lectures" : "/dashboard";
+}
 
 interface QuotaItem {
   key: string;
@@ -97,6 +108,13 @@ function NavRail({ onNavigate }: { onNavigate?: () => void }) {
   const { logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const quota = topQuota(usage);
+
+  // Teachers have their own home; student-only pages send them there.
+  useEffect(() => {
+    if (me?.is_teacher && STUDENT_ONLY.some((p) => (p.endsWith("/") ? pathname.startsWith(p) : pathname === p || pathname.startsWith(`${p}/`)))) {
+      router.replace("/lectures");
+    }
+  }, [me?.is_teacher, pathname, router]);
   const planName = usage?.plan_name || me?.plan_name || "Free";
 
   function signOut() {
@@ -108,7 +126,7 @@ function NavRail({ onNavigate }: { onNavigate?: () => void }) {
   return (
     // One scroll area for the whole rail, so short screens never get a cramped inner scrollbox.
     <div className="flex h-full flex-col overflow-y-auto bg-neutral-950 text-neutral-300 [scrollbar-width:thin]">
-      <Link href="/dashboard" onClick={onNavigate} className="flex shrink-0 items-center gap-2.5 px-5 py-5">
+      <Link href={homeFor(me?.is_teacher)} onClick={onNavigate} className="flex shrink-0 items-center gap-2.5 px-5 py-5">
         <BookOpen className="h-7 w-7 text-neutral-50" strokeWidth={1.6} />
         <span>
           <span className="block font-serif text-[20px] leading-none tracking-tight text-neutral-50">EchoLearn</span>
@@ -117,7 +135,7 @@ function NavRail({ onNavigate }: { onNavigate?: () => void }) {
       </Link>
 
       <nav className="flex-1 space-y-px px-3 pb-3" aria-label="Main">
-        {NAV.map((item) => {
+        {NAV.filter((item) => item.for === "all" || (me ? item.for === (me.is_teacher ? "teacher" : "student") : item.for === "student")).map((item) => {
           // "/quiz/" style entries match a prefix; plain entries match the page and its children.
           const active = item.match.some((m) =>
             m.endsWith("/") ? pathname.startsWith(m) : pathname === m || pathname.startsWith(`${m}/`)

@@ -119,4 +119,6 @@ def get_me(current_user: User = Depends(get_current_user)):
         "email": current_user.email,
         "plan_name": current_user.plan.name if current_user.plan else None,
         "is_admin": bool(current_user.is_admin),
+        "is_teacher": bool(current_user.is_teacher),
     }
+

@@ -1,15 +1,28 @@
 "use client";
 
-import { useState, FormEvent } from "react";
+import { Suspense, useState, FormEvent } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import AuthLayout from "@/components/AuthLayout";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api, ApiError } from "@/lib/api";
 import { Field, MotionForm, AnimatedError, SubmitButton } from "@/components/motion-form";
+import RolePicker, { Role } from "@/components/RolePicker";
 
 export default function SignupPage() {
+  // useSearchParams needs a Suspense boundary for the page to be prerendered.
+  return (
+    <Suspense>
+      <SignupForm />
+    </Suspense>
+  );
+}
+
+function SignupForm() {
+  const params = useSearchParams();
+  const [role, setRole] = useState<Role>(params.get("role") === "teacher" ? "teacher" : "student");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -28,7 +41,7 @@ export default function SignupPage() {
 
     setLoading(true);
     try {
-      await api.post("/auth/signup", { name, email, password });
+      await api.post("/auth/signup", { name, email, password, role });
       setSubmitted(true);
     } catch (err) {
       setError(err instanceof ApiError ? err.detail : "Something went wrong. Please try again.");
@@ -46,7 +59,7 @@ export default function SignupPage() {
             <span className="font-medium text-neutral-900">{email}</span> to activate your account, then come back
             and log in.
           </p>
-          <Link href="/login" className="text-sm font-medium underline underline-offset-4 mt-4 inline-block text-neutral-900">
+          <Link href={role === "teacher" ? "/login?role=teacher" : "/login"} className="text-sm font-medium underline underline-offset-4 mt-4 inline-block text-neutral-900">
             Back to login
           </Link>
         </motion.div>
@@ -55,8 +68,14 @@ export default function SignupPage() {
   }
 
   return (
-    <AuthLayout title="Create your account" subtitle="Chat with your documents in seconds.">
+    <AuthLayout
+      title={role === "teacher" ? "Create your teacher account" : "Create your account"}
+      subtitle={role === "teacher" ? "Turn your notes into lectures you can teach straight away." : "Chat with your documents in seconds."}
+    >
       <MotionForm onSubmit={handleSubmit} className="space-y-4">
+        <Field>
+          <RolePicker value={role} onChange={setRole} />
+        </Field>
         <Field>
           <Label htmlFor="name">Name</Label>
           <Input id="name" value={name} onChange={(e) => setName(e.target.value)} required />
@@ -83,7 +102,7 @@ export default function SignupPage() {
       </MotionForm>
       <p className="text-sm text-neutral-500 mt-6 text-center">
         Already have an account?{" "}
-        <Link href="/login" className="font-medium underline underline-offset-4 text-neutral-900">
+        <Link href={role === "teacher" ? "/login?role=teacher" : "/login"} className="font-medium underline underline-offset-4 text-neutral-900">
           Log in
         </Link>
       </p>

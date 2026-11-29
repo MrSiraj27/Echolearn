@@ -42,3 +42,4 @@ class UpdatePreferencesRequest(BaseModel):
 
 class PreferencesResponse(BaseModel):
     preferred_language: Language
+

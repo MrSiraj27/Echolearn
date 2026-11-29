@@ -7,6 +7,7 @@ from app.models.message import Message, MessageRole
 from app.models.message_feedback import MessageFeedback
 from app.models.message_translation import MessageTranslation
 from app.models.revision_sheet import RevisionSheet, RevisionSheetStatus
+from app.models.lecture import Lecture, LectureStatus
 from app.models.tutor import TutorConceptState, TutorSession, TutorTurn
 from app.models.query_log import QueryLog
 from app.models.quiz import Quiz, QuizAttempt
@@ -57,6 +58,8 @@ __all__ = [
     "MessageTranslation",
     "RevisionSheet",
     "RevisionSheetStatus",
+    "Lecture",
+    "LectureStatus",
     "TutorConceptState",
     "TutorSession",
     "TutorTurn",

@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel, EmailStr, field_validator
 
 
@@ -5,6 +7,8 @@ class SignupRequest(BaseModel):
     name: str
     email: EmailStr
     password: str
+    # Fixed at sign-up: a teacher account and a student account are separate accounts.
+    role: Literal["student", "teacher"] = "student"
 
     @field_validator("password")
     @classmethod
@@ -36,6 +40,8 @@ class ResendVerificationRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str
+    # Student and teacher accounts are separate: each logs in only through its own login.
+    role: Literal["student", "teacher"] = "student"
 
 
 class LoginResponse(BaseModel):

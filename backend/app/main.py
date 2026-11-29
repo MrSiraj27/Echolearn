@@ -20,6 +20,7 @@ from app.chats.routes import router as chats_router
 from app.chats.translation_routes import router as chat_translation_router
 from app.documents.routes import router as documents_router
 from app.revision.routes import fail_interrupted_sheets, router as revision_sheets_router
+from app.lectures.routes import fail_interrupted_lectures, router as lectures_router
 from app.tutor.routes import router as tutor_router
 from app.folders.routes import router as folders_router
 from app.practice.past_paper_routes import fail_interrupted_past_papers, router as past_papers_router
@@ -69,6 +70,7 @@ async def lifespan(app: FastAPI):
     load_clone_model()  # only logs whether the isolated cloning worker is installed; it starts lazily
     fail_interrupted_jobs()
     fail_interrupted_sheets()
+    fail_interrupted_lectures()
     fail_interrupted_papers()
     fail_interrupted_past_papers()
     n_docs = fail_interrupted_documents()
@@ -124,6 +126,7 @@ app.include_router(folders_router)
 app.include_router(chats_router)
 app.include_router(chat_translation_router)
 app.include_router(revision_sheets_router)
+app.include_router(lectures_router)
 app.include_router(tutor_router)
 app.include_router(quizzes_router)
 app.include_router(review_router)

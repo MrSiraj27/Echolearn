@@ -85,6 +85,7 @@ def signup(payload: SignupRequest, db: Session = Depends(get_db)):
         email=payload.email,
         password_hash=hash_password(payload.password),
         is_verified=False,
+        is_teacher=payload.role == "teacher",
     )
     db.add(user)
     db.flush()
@@ -168,6 +169,18 @@ def login(payload: LoginRequest, response: Response, db: Session = Depends(get_d
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Please verify your email before logging in. Check your inbox for the verification link.",
+        )
+
+    # Checked only after the password, so this never reveals anything about someone else's account.
+    if user.is_teacher and payload.role != "teacher":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This is a teacher account. Please use the teacher login.",
+        )
+    if not user.is_teacher and payload.role == "teacher":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This is a student account. Please use the student login.",
         )
 
     access_token = create_access_token(user.id, user.email)

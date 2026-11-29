@@ -6,6 +6,7 @@ import { ArrowLeft, Check } from "lucide-react";
 import { api } from "@/lib/api";
 import { useSpeech } from "@/lib/speech-context";
 import { useChatStore } from "@/lib/chat-store";
+import { useMe } from "@/lib/me";
 import { AppLanguage, ReviewSettingsResponse } from "@/lib/types";
 import { MAX_SAMPLE_SECONDS, MIN_SAMPLE_SECONDS } from "@/components/VoiceSampleRecorder";
 import MyVoices, { MAX_VOICES } from "@/components/voice/MyVoices";
@@ -17,6 +18,8 @@ interface MyUsageResponse {
 }
 
 export default function SettingsPage() {
+  const me = useMe();
+  const isTeacher = Boolean(me?.is_teacher); // teachers don't get My Voice (voice cloning)
   const router = useRouter();
   const { myVoices, browserVoices, browserVoiceURI, setBrowserVoiceURI, serverVoiceAvailable } = useSpeech();
   const [usage, setUsage] = useState<MyUsageResponse | null>(null);
@@ -157,6 +160,8 @@ export default function SettingsPage() {
             )}
           </section>
 
+          {!isTeacher && (
+          <>
           <section className="rounded-2xl border border-neutral-200 dark:border-neutral-800 p-6 relative">
             <h2 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 mb-1">My Voices</h2>
             <p className="text-xs text-neutral-500 dark:text-neutral-400 mb-5">
@@ -220,6 +225,8 @@ export default function SettingsPage() {
               </div>
             )}
           </section>
+          </>
+          )}
 
           <section className="rounded-2xl border border-neutral-200 dark:border-neutral-800 p-6 mt-6">
             <h2 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 mb-1">Preferred language</h2>
@@ -258,6 +265,7 @@ export default function SettingsPage() {
             {languageError && <p className="text-xs text-red-600 dark:text-red-400 mt-2">{languageError}</p>}
           </section>
 
+          {!isTeacher && (
           <section className="rounded-2xl border border-neutral-200 dark:border-neutral-800 p-6 mt-6">
             <h2 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 mb-1">Daily Review</h2>
             <p className="text-xs text-neutral-500 dark:text-neutral-400 mb-5">
@@ -283,6 +291,7 @@ export default function SettingsPage() {
               </button>
             </div>
           </section>
+          )}
         </div>
       </main>
     </>

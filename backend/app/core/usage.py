@@ -35,6 +35,11 @@ _EVENT_CONFIG: dict[str, dict] = {
         "window_days": 30,
         "label": "revision sheet",
     },
+    "lecture": {
+        "limit_key": "lectures_per_month",
+        "window_days": 30,
+        "label": "lecture",
+    },
     "tutor_session": {
         "limit_key": "tutor_sessions_per_week",
         "window_days": 7,

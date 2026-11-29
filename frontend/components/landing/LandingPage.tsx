@@ -197,6 +197,12 @@ function Header({ authed }: { authed: boolean }) {
           ) : (
             <>
               <Link
+                href="/signup?role=teacher"
+                className="hidden whitespace-nowrap rounded-full px-3 py-2 text-[14px] font-medium underline-offset-4 hover:underline lg:inline-flex"
+              >
+                For Teachers
+              </Link>
+              <Link
                 href="/login"
                 className="hidden rounded-full border border-neutral-950 px-5 py-2 text-[14px] font-medium transition hover:bg-neutral-950 hover:text-neutral-50 sm:inline-flex dark:border-neutral-50 dark:hover:bg-neutral-50 dark:hover:text-neutral-950"
               >
@@ -229,9 +235,17 @@ function Header({ authed }: { authed: boolean }) {
             </a>
           ))}
           {!authed && (
-            <Link href="/login" className="block rounded-xl px-3 py-3 text-[16px] font-medium hover:bg-neutral-100 dark:hover:bg-neutral-900">
-              Log In
-            </Link>
+            <>
+              <Link href="/login" className="block rounded-xl px-3 py-3 text-[16px] font-medium hover:bg-neutral-100 dark:hover:bg-neutral-900">
+                Log In
+              </Link>
+              <Link href="/signup?role=teacher" className="block rounded-xl px-3 py-3 text-[16px] font-medium hover:bg-neutral-100 dark:hover:bg-neutral-900">
+                Sign Up as Teacher
+              </Link>
+              <Link href="/login?role=teacher" className="block rounded-xl px-3 py-3 text-[16px] font-medium hover:bg-neutral-100 dark:hover:bg-neutral-900">
+                Teacher Log In
+              </Link>
+            </>
           )}
           <div className="flex items-center justify-between px-3 py-1 text-[16px] font-medium min-[401px]:hidden">
             Theme <ThemeToggle />
@@ -396,6 +410,19 @@ export function LandingPage() {
                 See How It Works
               </button>
             </motion.div>
+            {!isAuthenticated && (
+              <motion.p variants={fadeUp} className="mt-5 text-[15px] text-neutral-700 dark:text-neutral-300">
+                Are you a teacher?{" "}
+                <Link href="/signup?role=teacher" className="font-semibold underline underline-offset-4">
+                  Sign up as a teacher
+                </Link>{" "}
+                or{" "}
+                <Link href="/login?role=teacher" className="font-semibold underline underline-offset-4">
+                  log in
+                </Link>
+                .
+              </motion.p>
+            )}
             <motion.div variants={fadeUp} className="mt-9 flex items-center gap-3">
               <div className="flex -space-x-2.5">
                 {AVATARS.map((a, i) => (
@@ -631,6 +658,8 @@ export function LandingPage() {
               <ul className="mt-3 space-y-2 text-[14px] text-neutral-700 dark:text-neutral-300">
                 <li><Link href="/login" className="hover:underline">Log In</Link></li>
                 <li><Link href="/signup" className="hover:underline">Create Account</Link></li>
+                <li><Link href="/signup?role=teacher" className="hover:underline">Teacher Sign Up</Link></li>
+                <li><Link href="/login?role=teacher" className="hover:underline">Teacher Log In</Link></li>
                 <li><Link href="/forgot-password" className="hover:underline">Reset Password</Link></li>
               </ul>
             </div>
