@@ -12,9 +12,11 @@ import {
   CircleCheck,
   CloudUpload,
   FileText,
+  MessageCircle,
   MessageSquareMore,
   Mic,
   Moon,
+  Phone,
   Play,
   ShieldCheck,
   Sparkles,
@@ -32,7 +34,11 @@ const NAV = [
   { href: "#pricing", label: "Pricing" },
   { href: "#about", label: "About" },
   { href: "#faq", label: "FAQ" },
+  { href: "#contact", label: "Contact" },
 ];
+
+/** Contact number shown in the footer (Pakistan mobile). */
+const CONTACT_PHONE = { display: "0302 1478984", tel: "+923021478984", whatsapp: "923021478984" };
 
 const FEATURE_MENU = [
   { href: "#features", label: "Ask your documents" },
@@ -204,7 +210,7 @@ function Header({ authed }: { authed: boolean }) {
               </Link>
               <Link
                 href="/login"
-                className="hidden rounded-full border border-neutral-950 px-5 py-2 text-[14px] font-medium transition hover:bg-neutral-950 hover:text-neutral-50 sm:inline-flex dark:border-neutral-50 dark:hover:bg-neutral-50 dark:hover:text-neutral-950"
+                className="hidden whitespace-nowrap rounded-full border border-neutral-950 px-5 py-2 text-[14px] font-medium transition hover:bg-neutral-950 hover:text-neutral-50 sm:inline-flex dark:border-neutral-50 dark:hover:bg-neutral-50 dark:hover:text-neutral-950"
               >
                 Log In
               </Link>
@@ -640,7 +646,7 @@ export function LandingPage() {
 
         {/* ------------------------------------------------------------- footer */}
         <footer className="border-t border-neutral-200 dark:border-neutral-800">
-          <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:px-8">
+          <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr] lg:px-8">
             <div>
               <Logo small />
               <p className="mt-2 text-[13px] text-neutral-600 dark:text-neutral-400">Study Smarter. Learn Better.</p>
@@ -663,9 +669,29 @@ export function LandingPage() {
                 <li><Link href="/forgot-password" className="hover:underline">Reset Password</Link></li>
               </ul>
             </div>
-            <div className="flex flex-col justify-end text-[13px] text-neutral-600 lg:items-end dark:text-neutral-400">
-              © {new Date().getFullYear()} EchoLearn. All rights reserved.
+            <div id="contact" className="scroll-mt-24">
+              <p className="text-[14px] font-semibold">Contact Us</p>
+              <ul className="mt-3 space-y-2 text-[14px] text-neutral-700 dark:text-neutral-300">
+                <li>
+                  <a href={`tel:${CONTACT_PHONE.tel}`} className="inline-flex items-center gap-2 hover:underline">
+                    <Phone className="h-4 w-4" aria-hidden /> <span className="select-all tabular-nums">{CONTACT_PHONE.display}</span>
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={`https://wa.me/${CONTACT_PHONE.whatsapp}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 hover:underline"
+                  >
+                    <MessageCircle className="h-4 w-4" aria-hidden /> Chat on WhatsApp
+                  </a>
+                </li>
+              </ul>
             </div>
+          </div>
+          <div className="mx-auto max-w-7xl border-t border-neutral-200 px-4 py-5 text-[13px] text-neutral-600 sm:px-6 lg:px-8 dark:border-neutral-800 dark:text-neutral-400">
+            © {new Date().getFullYear()} EchoLearn. All rights reserved.
           </div>
         </footer>
       </div>
